@@ -4,30 +4,33 @@
 > وجّه الكاميرا إلى صورة فيظهر فوقها محتوى وزر طلب.
 
 ## ما هو
-Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة هدف داخل المتصفح (بدون تطبيق ولا خادم) فيظهر فوقها شكل متحرك وزر طلب عبر واتساب.
+Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة هدف داخل المتصفح فيظهر فوقها مجسم ثلاثي الأبعاد وزر طلب عبر واتساب. صاحب الحساب يرفع هدفه الخاص ويحصل على رابط عام.
 
 **الوظيفة:**
 - تتبع صورة بالكاميرا
-- زر طلب عبر واتساب
-- يعمل بالكامل داخل المتصفح
+- مجسم ثلاثي الأبعاد وزر طلب عبر واتساب
+- حساب بدخول فقط وهدف خاص برابط عام
+- حدّ لطلبات الجهاز الواحد على الرابط
 
-**النوع:** `frontend` · **اللغات:** ar، en · **الإضافات:** لا شيء
+**النوع:** `full-stack` · **اللغات:** ar، en · **الإضافات:** Backend: PHP + Twig + Eloquent + MySQL
 
 ## التشغيل
 | الطريقة | الأمر | العنوان |
 |---|---|---|
 | تطوير | `npm install && npm run dev` | http://127.0.0.1:8008 |
-| Docker | `docker compose up -d` | http://127.0.0.1:8008 |
-| نشر | `npm ci && npm run build` ← ارفع `dist/` | أي استضافة ثابتة |
+| Docker | `docker compose up -d` | http://127.0.0.1:8008 · phpMyAdmin http://127.0.0.1:9008 |
+| نشر | `npm run build` + `composer install --no-dev` ← خادم PHP | [DEPLOYMENT](docs/DEPLOYMENT.md) |
 
-الأوامر الموحّدة: `npm run dev` · `npm run build` · `npm test` · `npm run check`.
+الأوامر الموحّدة: `npm run dev` · `npm run build` · `npm test` · `npm run check` · `composer test`.
 
 ## البنية
 ```
-src/            js (ui · services · repositories · domain · foundation) · sass · i18n · index.html
-public/         icons/ وملفات ثابتة
-tests/          *.test.mjs
-dist/           ناتج البناء
+app/            Controllers · Services · Repositories · Models · Middleware · Core (Foundation)
+templates/      Twig: layouts · pages · partials
+database/       migrations (+ seeds)
+src/            js (ui · services · repositories · domain · foundation) · sass · i18n
+public/         index.php + assets/ (البناء)
+tests/          php/ + *.test.mjs
 docs/ AI/ docker/ scripts/  — نفس الشكل في كل مشاريع Foundation
 ```
 

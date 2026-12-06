@@ -1,0 +1,31 @@
+{% extends 'layouts/base.twig' %}
+{% block page %}targets{% endblock %}
+{% block body %}
+<div class="page-head">
+  <h1>{{ t('targets.title') }}</h1>
+  <div class="page-actions">{% if can_create %}<a class="btn btn-primary" href="{{ url('/targets/new') }}">{{ t('targets.new') }}</a>{% endif %}</div>
+</div>
+{% if targets is empty %}
+  <section class="card"><div class="card-body"><p class="empty">{{ t('targets.empty') }}</p></div></section>
+{% else %}
+  <ul class="items card">
+    {% for target in targets %}
+      <li class="item px-3">
+        <img class="target-thumb" src="{{ url(target.image_path) }}" alt="" width="64" height="64" loading="lazy">
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-medium text-break" dir="auto">{{ target.name }}</div>
+          <small class="text-body-secondary d-block">{{ t('targets.link') }}</small>
+          <input class="form-control form-control-sm link-field" type="text" readonly dir="ltr" value="{{ app_url }}{{ url('/s/' ~ target.slug) }}" aria-label="{{ t('targets.link') }}">
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <button class="btn btn-sm btn-outline-primary" type="button" data-copy>{{ t('targets.copy') }}</button>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url('/s/' ~ target.slug) }}" target="_blank" rel="noopener">{{ t('targets.open') }}</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url('/targets/' ~ target.id ~ '/edit') }}">{{ t('targets.edit') }}</a>
+            <form method="post" action="{{ url('/targets/' ~ target.id ~ '/delete') }}" data-confirm="{{ t('targets.confirmDelete') }}">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger" type="submit">{{ t('targets.delete') }}</button></form>
+          </div>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="small text-body-secondary mt-3">{{ t('targets.print') }}</p>
+{% endif %}
+{% endblock %}

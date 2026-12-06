@@ -1,6 +1,6 @@
 // One AR session: permission → compile the target → track it → draw over it.
 import { cameraFailure } from "../domain/experience.js";
-import { loadImage, loadMindAr } from "../repositories/target-repository.js";
+import { loadCompiled, loadImage, loadMindAr } from "../repositories/target-repository.js";
 
 // MindAR swallows getUserMedia errors, so permission is asked here first to know why it failed.
 async function askCamera() {
@@ -22,11 +22,11 @@ async function compile(MindAr, url, onProgress) {
 }
 
 /**
- * @param {{ container: HTMLElement, target: string, draw: (THREE: object) => { object: object, tick: (ms: number) => void, appear: () => void, tap: () => void },
+ * @param {{ container: HTMLElement, target: string, mind?: string, draw: (THREE: object) => { object: object, tick: (ms: number) => void, appear: () => void, tap: () => void },
  *           onState: (state: string, percent?: number) => void }} options
  * @returns {{ stop: () => void, tap: () => void }}
  */
-export function startAr({ container, target, draw, onState }) {
+export function startAr({ container, target, mind, draw, onState }) {
     let stopped = false;
     let mindar = null;
     let running = false;
@@ -55,7 +55,8 @@ export function startAr({ container, target, draw, onState }) {
         onState("starting");
         await askCamera();
         const MindAr = await loadMindAr();
-        targetUrl = await compile(MindAr, target, percent => { if (!stopped) onState("preparing", Math.round(percent)); });
+        // A compiled target (uploaded by its owner) starts at once; otherwise the image is compiled here.
+        targetUrl = (mind && await loadCompiled(mind)) || await compile(MindAr, target, percent => { if (!stopped) onState("preparing", Math.round(percent)); });
         if (stopped) return release();
         onState("starting");
 

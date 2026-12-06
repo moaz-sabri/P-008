@@ -3,33 +3,46 @@
   "id": "008",
   "name": "scan-ar",
   "title": "Scan AR",
-  "type": "frontend",
+  "type": "full-stack",
   "tagline": "وجّه الكاميرا إلى صورة فيظهر فوقها محتوى وزر طلب.",
-  "description": "Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة هدف داخل المتصفح (بدون تطبيق ولا خادم) فيظهر فوقها شكل متحرك وزر طلب عبر واتساب.",
+  "description": "Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة هدف داخل المتصفح فيظهر فوقها مجسم ثلاثي الأبعاد وزر طلب عبر واتساب. صاحب الحساب يرفع هدفه الخاص ويحصل على رابط عام.",
   "features": [
     "تتبع صورة بالكاميرا",
-    "زر طلب عبر واتساب",
-    "يعمل بالكامل داخل المتصفح"
+    "مجسم ثلاثي الأبعاد وزر طلب عبر واتساب",
+    "حساب بدخول فقط وهدف خاص برابط عام",
+    "حدّ لطلبات الجهاز الواحد على الرابط"
   ],
-  "addons": [],
+  "addons": [
+    "Backend: PHP + Twig + Eloquent + MySQL"
+  ],
   "languages": [
     "ar",
     "en"
   ],
   "build": {
-    "root": "dist",
+    "root": "public",
     "js": {
       "src/js/main.js": "app.js"
     },
     "css": {
       "src/sass/app.scss": "app.css"
     },
-    "html": [
-      "src/index.html"
+    "pages": [
+      "/"
+    ],
+    "swBypass": [
+      "/api/",
+      "/s/",
+      "/login",
+      "/logout",
+      "/targets"
     ]
   },
   "permissions": [
     "camera"
   ],
-  "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "docker": {
+    "redis": false
+  }
 }

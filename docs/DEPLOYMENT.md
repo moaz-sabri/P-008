@@ -1,30 +1,21 @@
-<!-- Managed by Foundation — identical in every frontend project. -->
+<!-- Managed by Foundation — identical in every full-stack project. -->
 # النشر — Scan AR
 
-التطبيق بعد البناء ملفات ثابتة: لا قاعدة بيانات ولا خادم تطبيقات.
-
-## محلياً
+## Docker (التطوير)
 ```bash
-npm install
-npm run dev            # بناء + مراقبة + http://127.0.0.1:8008
+cp .env.example .env
+docker compose up -d       # http://127.0.0.1:8008 · phpMyAdmin http://127.0.0.1:9008
+docker compose logs -f app-008
+docker compose exec app-008 composer test
+docker compose down        # docker compose down -v يحذف القاعدة
 ```
+الخدمات: `app-008` (PHP-FPM، يشغّل `composer install` و`migrate` عند البدء)، `web-008` (nginx)، `mysql-008`، `phpmyadmin-008`، `node-008` (بناء ومراقبة الأصول).
 
-## Docker
+## استضافة PHP (الإنتاج)
 ```bash
-docker compose up -d               # node-008 يبني ويراقب، web-008 (nginx) يقدّم dist/
-docker compose logs -f
-docker compose down
+composer install --no-dev -o     # أو داخل حاوية app-008
+npm ci && npm run package        # ← release/scan-ar-<الوقت>.zip
 ```
+ارفع الزيب وفكّه، ثم اتبع `DEPLOY.txt` الموجود داخله (فيه أيضاً `deploy/nginx.conf`).
 
-## استضافة ثابتة
-للرفع كملف واحد: `npm run package` ← `release/scan-ar-<الوقت>.zip` (محتويات `dist/`).
-
-```bash
-npm ci && npm run check && npm test && npm run build
-```
-ارفع محتويات `dist/` إلى أي استضافة ثابتة (nginx، Apache، GitHub Pages، Cloudflare Pages)، ويعمل داخل مجلد فرعي.
-
-- **التجربة على الموبايل** (كاميرا، تثبيت) تحتاج HTTPS: `npm run dev` ثم نفق، مثل `cloudflared tunnel --url http://127.0.0.1:8008 --http-host-header 127.0.0.1`.
-- **HTTPS** إلزامي للتثبيت والعمل دون إنترنت (خارج localhost).
-- `sw.js` و`index.html` و`manifest.webmanifest` بدون تخزين طويل؛ ملفات `assets/` تحمل `?v=` وتُخزَّن سنة.
-- إعداد nginx الجاهز مع ترويسات الأمان و CSP: `docker/nginx/default.conf`.
+**HTTPS** إلزامي للكوكيز الآمنة والتثبيت والعمل دون إنترنت.

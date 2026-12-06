@@ -1,0 +1,15 @@
+{% extends 'layouts/base.twig' %}
+{% block body %}
+<div class="auth-card">
+  <div class="page-head"><h1>{{ t('login.title') }}</h1></div>
+  <form class="card" method="post" action="{{ url('/login') }}" autocomplete="on">
+    <div class="card-body d-grid gap-3">
+      {{ csrf_field() }}
+      <label>{{ t('login.email') }}<input class="form-control mt-1" type="email" name="email" required autocomplete="username" dir="ltr" autofocus></label>
+      <label>{{ t('login.password') }}<input class="form-control mt-1" type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+      <button class="btn btn-primary" type="submit">{{ t('login.submit') }}</button>
+      <p class="small text-body-secondary mb-0">{{ t('login.note') }}</p>
+    </div>
+  </form>
+</div>
+{% endblock %}

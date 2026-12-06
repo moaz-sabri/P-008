@@ -1,0 +1,7 @@
+{% extends 'layouts/base.twig' %}
+{% block page %}scan{% endblock %}
+{% block nav %}{% if not private_link %}{{ parent() }}{% endif %}{% endblock %}
+{% block body %}
+<div id="scan-root" data-target="{{ scan.target }}" data-mind="{{ scan.mind }}" data-model="{{ scan.model }}" data-greeting="{{ scan.greeting }}" data-order="{{ scan.order }}"></div>
+{% if not private_link %}<a class="d-block text-center small mt-3" href="{{ scan.target }}" target="_blank" rel="noopener">{{ t('scan.demoTarget') }}</a>{% endif %}
+{% endblock %}

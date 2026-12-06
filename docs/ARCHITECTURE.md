@@ -11,7 +11,7 @@
 | domain | `experience.js`, `animation.js` | بيانات التجربة، رابط واتساب، سبب فشل الكاميرا، دوال الحركة |
 
 ## البيانات
-المرحلة 1: لا تخزين. المرحلة 2: IndexedDB باسم `p008`.
+البيانات: MySQL (users, targets, rate_limits). الاستضافة: Docker (php-fpm, nginx, mysql). تفاصيل في AI/PROJECT.md.
 
 ## الإضافات
 لا إضافات: المشروع يستعمل Foundation فقط.

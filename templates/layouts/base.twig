@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{ lang() }}" dir="{{ dir() }}" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>{% block title %}{{ t('app.title') }}{% endblock %}</title>
+  <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+  <link rel="icon" href="{{ asset('icons/icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset(dir() == 'rtl' ? 'assets/app.rtl.css' : 'assets/app.css') }}" id="app-css">
+  <script type="module" src="{{ asset('assets/app.js') }}"></script>
+</head>
+<body data-page="{% block page %}{% endblock %}">
+  <header class="app-header">
+    <div class="container d-flex align-items-center gap-3 py-2">
+      <a class="brand" href="{{ url('/') }}">{{ t('app.title') }}</a>
+      {% block nav %}
+      <nav class="app-nav nav nav-pills flex-nowrap">
+        <a class="nav-link {{ req_path == '' ? 'active' }}" href="{{ url('/') }}"><span>{{ t('nav.home') }}</span></a>
+        {% if signed_in %}
+          <a class="nav-link {{ req_path starts with url('/targets') ? 'active' }}" href="{{ url('/targets') }}"><span>{{ t('nav.targets') }}</span></a>
+        {% else %}
+          <a class="nav-link {{ req_path == url('/login') ? 'active' }}" href="{{ url('/login') }}"><span>{{ t('nav.login') }}</span></a>
+        {% endif %}
+      </nav>
+      {% endblock %}
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        {% if signed_in %}
+          <form method="post" action="{{ url('/logout') }}">{{ csrf_field() }}<button class="btn btn-sm btn-outline-secondary" type="submit">{{ t('nav.logout') }}</button></form>
+        {% endif %}
+        <button id="theme-toggle" class="round-link" type="button" aria-label="{{ t('theme.toggle') }}">◐</button>
+      </div>
+    </div>
+  </header>
+  <main class="container py-3">
+    {% if flash %}<div class="alert alert-{{ flash.type == 'danger' ? 'danger' : 'secondary' }} py-2" role="status">{{ flash.msg }}</div>{% endif %}
+    {% block body %}{% endblock %}
+  </main>
+</body>
+</html>

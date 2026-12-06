@@ -2,6 +2,42 @@
 # docker compose up -d · docker compose down · docker compose logs -f
 name: p-008-scan-ar
 services:
+  app-008:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    container_name: app-008
+    volumes: [".:/var/www/html"]
+    environment:
+      DB_HOST: mysql-008
+      REDIS_HOST: ""
+    depends_on:
+      mysql-008: { condition: service_healthy }
+    networks: [p008-network]
+  web-008:
+    image: nginx:1.27-alpine
+    container_name: web-008
+    ports: ["127.0.0.1:${APP_PORT:-8008}:80"]
+    volumes: ["./:/var/www/html:ro", "./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [app-008]
+    networks: [p008-network]
+  mysql-008:
+    image: mysql:8.0
+    container_name: mysql-008
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-app}
+      MYSQL_USER: ${DB_USER:-app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    volumes: ["p008-mysql-data:/var/lib/mysql", "./docker/mysql/my.cnf:/etc/mysql/conf.d/app.cnf:ro"]
+    healthcheck: { test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"], interval: 5s, retries: 30 }
+    networks: [p008-network]
+  phpmyadmin-008:
+    image: phpmyadmin:5
+    container_name: phpmyadmin-008
+    ports: ["127.0.0.1:${PMA_PORT:-9008}:80"]
+    environment: { PMA_HOST: mysql-008, UPLOAD_LIMIT: 64M }
+    depends_on:
+      mysql-008: { condition: service_healthy }
+    networks: [p008-network]
   node-008:
     image: node:22-alpine
     container_name: node-008
@@ -9,15 +45,9 @@ services:
     command: sh -c "npm ci && node scripts/serve.mjs --no-server"
     volumes: [".:/app", "p008-node-modules:/app/node_modules"]
     networks: [p008-network]
-  web-008:
-    image: nginx:1.27-alpine
-    container_name: web-008
-    ports: ["127.0.0.1:${APP_PORT:-8008}:80"]
-    volumes: ["./:/srv:ro", "./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
-    depends_on: [node-008]
-    networks: [p008-network]
 
 volumes:
+  p008-mysql-data: {}
   p008-node-modules: {}
 networks:
   p008-network: {}

@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Full-stack (PHP/Slim, MySQL, Twig): login-only accounts created from the console, CSRF, login throttling.
+- Private targets: image compiled in the owner's browser, stored per account, public link `/s/{slug}`, 3D model choice, WhatsApp order via redirect.
+- Per-device per-link limits on scan opens and order taps.
+### Fixed
+- Demo image moved to `public/demo/` (a `public/targets/` folder shadowed the `/targets` route).
 
 ## [0.1.0] — 2026-12-06
 ### Added

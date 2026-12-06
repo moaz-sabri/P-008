@@ -5,16 +5,22 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 وهو أيضاً مشروع اختبار لقالب Foundation: أي نقص عام يُصلَح في القالب أولاً ثم `sync`.
 
 ## النوع
-`frontend` — راجع `foundation.json`. (`full-stack` في المرحلة 3.)
+`full-stack` (PHP/Slim + MySQL + Twig). المسار: Route → Middleware → Controller → Service → Repository → Model.
 
 ## المجالات (domain)
 | المجال | الملفات | ملاحظات |
 |---|---|---|
 | تتبع الصورة | `public/vendor/mindar.js` | ملف مجمّع جاهز (انظر أدناه) |
-| هدف تجريبي | `public/targets/target.png` | صورة عشوائية غنية بالتفاصيل للفحص |
+| هدف تجريبي | `public/demo/target.png` | صورة عشوائية غنية بالتفاصيل للفحص |
 
 ## البيانات
-- المرحلة 1: لا تخزين. المرحلة 2: IndexedDB `p008`.
+- MySQL (SQLite للفحص فقط): `users`, `targets`, `rate_limits` (هجرة `0002`).
+- الحسابات: دخول فقط، **بلا تسجيل عام**. الإنشاء من الطرفية: `php bin/console user:create --email=...` و`user:password`.
+- الهدف: يُترجم إلى `.mind` في متصفح المالك ثم يُرفع مع الصورة؛ الزوار يحمّلون `.mind` جاهزاً. رابط الزائر `/s/{slug}`.
+- الحدّ لكل جهاز لكل رابط (جدول `rate_limits`، نافذة ثابتة): فتح 60/ساعة، طلب 5/ساعة؛ الدخول 5 محاولات/15د لكل بريد+جهاز و30 لكل IP. الجهاز = HMAC(IP|User-Agent) بـ`APP_KEY`. القيم في `app/Config/app.php`.
+- خلف نفق/وكيل: `TRUSTED_PROXY=true` ليُقرأ IP الحقيقي (CF-Connecting-IP / X-Real-IP / X-Forwarded-For).
+- زر الطلب يمر عبر `/s/{slug}/order` ← 302 إلى wa.me (الرقم لا يظهر في HTML).
+- لا تضع ملفات ثابتة في `public/` باسم مسار تطبيق (`/targets` مثلاً): يتعارض مع الراوت.
 
 ## خاص بهذا المشروع
 - لا `model-viewer` ولا وضع مجسم في الغرفة (مؤجل لمشروع آخر).

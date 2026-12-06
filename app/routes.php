@@ -1,0 +1,32 @@
+<?php
+// Every route of the application. Handlers: [Controller::class, 'method'].
+declare(strict_types=1);
+
+use App\Controllers\{AuthController, HomeController, TargetController};
+use App\Core\{Migrator, Router};
+use App\Middleware\{RequireAuth, VerifyCsrf};
+
+return static function (Router $r): void {
+    Migrator::ensure();
+
+    // Public.
+    $r->get('/', [HomeController::class, 'index']);
+    $r->get('/s/{slug}', [HomeController::class, 'show']);
+    $r->get('/s/{slug}/order', [HomeController::class, 'order']);
+    $r->get('/api/health', [HomeController::class, 'health']);
+
+    // Sign-in only (accounts are created with `php bin/console user:create`).
+    $r->get('/login', [AuthController::class, 'form']);
+    $r->post('/login', [AuthController::class, 'login'], [VerifyCsrf::class]);
+    $r->post('/logout', [AuthController::class, 'logout'], [VerifyCsrf::class]);
+
+    // The signed-in account.
+    $r->group('/targets', [RequireAuth::class], function (Router $r): void {
+        $r->get('/', [TargetController::class, 'index']);
+        $r->get('/new', [TargetController::class, 'create']);
+        $r->post('/', [TargetController::class, 'store'], [VerifyCsrf::class]);
+        $r->get('/{id}/edit', [TargetController::class, 'edit']);
+        $r->post('/{id}', [TargetController::class, 'update'], [VerifyCsrf::class]);
+        $r->post('/{id}/delete', [TargetController::class, 'delete'], [VerifyCsrf::class]);
+    });
+};

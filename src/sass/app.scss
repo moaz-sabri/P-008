@@ -43,3 +43,9 @@ body:has(.scan-view[open]) { overflow: hidden; }
 
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes sweep { to { top: 92%; } }
+
+// Sign-in and target forms, and the list of targets.
+.auth-card { max-width: 26rem; margin: 2rem auto; &.wide { max-width: 36rem; } }
+.items.card { padding: .25rem 0; }
+.target-thumb { flex: none; width: 4rem; height: 4rem; object-fit: cover; border-radius: .85rem; background: var(--soft); border: 1px solid var(--line); }
+.link-field { font-size: .8rem; }

@@ -32,8 +32,8 @@ function greeting(THREE, label) {
  * @returns {{ object: object, tick: (ms: number) => void, appear: () => void, tap: () => void }}
  * appear() replays the entrance; tap() takes the burger apart and puts it back.
  */
-export function drawOverlay(THREE, label) {
-    const layers = burgerLayers(THREE);
+export function drawOverlay(THREE, label, model = "burger") {
+    const layers = model === "burger" ? burgerLayers(THREE) : [];
     const burger = new THREE.Group();
     burger.add(...layers);
 
@@ -55,7 +55,7 @@ export function drawOverlay(THREE, label) {
     }
 
     const sign = greeting(THREE, label);
-    sign.position.set(0, 0.5, 0.3);
+    sign.position.set(0, model === "burger" ? 0.5 : 0, 0.3);
 
     const sun = new THREE.DirectionalLight(0xffffff, 3);
     sun.position.set(0.6, 1, 1.2);
