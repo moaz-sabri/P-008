@@ -12,6 +12,14 @@ function fresh(): void
     Database::reset();
     Database::boot();
     Migrator::run();
+    if (!Database::isSqlite()) { // a real server keeps its data between tests
+        $pdo = Database::pdo();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+        foreach (['targets', 'users', 'rate_limits'] as $table) {
+            $pdo->exec("TRUNCATE TABLE `$table`");
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+    }
     $_SESSION = [];
     putenv('TRUSTED_PROXY=false');
 }

@@ -6,7 +6,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Repositories\UserRepository;
 
-/** Sign-in only: there is no public registration. Accounts are created with `php bin/console user:create`. */
+/** Sign-in only, owner only: there is no registration. The owner account is created with `php bin/console user:create` (OWNER_EMAIL in .env). */
 final class AuthService
 {
     public const MIN_PASSWORD = 10;
@@ -31,7 +31,8 @@ final class AuthService
         if ($this->limiter->tooMany($byEmail, $maxEmail) || $this->limiter->tooMany($byDevice, $maxDevice)) {
             throw new AuthException('throttled');
         }
-        $user = $this->users->findByEmail($email);
+        $owner = self::owner();
+        $user = ($owner === '' || $email === $owner) ? $this->users->findByEmail($email) : null;
         // Always verify against some hash, so a missing account takes as long as a wrong password.
         $valid = password_verify($password, $user?->password_hash ?? self::dummyHash());
         if ($user === null || !$valid) {
@@ -46,6 +47,12 @@ final class AuthService
         return $user;
     }
 
+    /** The only email allowed to exist and sign in; empty means no restriction (tests). */
+    private static function owner(): string
+    {
+        return mb_strtolower(trim((string) env('OWNER_EMAIL', '')));
+    }
+
     public function find(int $id): ?User
     {
         return $this->users->find($id);
@@ -58,6 +65,8 @@ final class AuthService
         $errors = $this->checkPassword($password);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) {
             $errors['email'] = 'auth.email_invalid';
+        } elseif (($owner = self::owner()) !== '' && $email !== $owner) {
+            $errors['email'] = 'auth.not_owner';
         } elseif ($this->users->findByEmail($email) !== null) {
             $errors['email'] = 'auth.email_taken';
         }

@@ -42,6 +42,7 @@
   "login.throttled": "محاولات كثيرة. حاول بعد قليل.",
   "login.note": "الحسابات يُنشئها المسؤول فقط.",
   "auth.email_invalid": "البريد الإلكتروني غير صالح",
+  "auth.not_owner": "هذا البريد ليس بريد المالك (OWNER_EMAIL)",
   "auth.email_taken": "هذا البريد مسجّل مسبقاً",
   "auth.email_unknown": "لا يوجد حساب بهذا البريد",
   "auth.password_short": "كلمة المرور 10 أحرف على الأقل",

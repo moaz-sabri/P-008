@@ -15,7 +15,8 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 
 ## البيانات
 - MySQL (SQLite للفحص فقط): `users`, `targets`, `rate_limits` (هجرة `0002`).
-- الحسابات: دخول فقط، **بلا تسجيل عام**. الإنشاء من الطرفية: `php bin/console user:create --email=...` و`user:password`.
+- الحساب: **المالك فقط** (`OWNER_EMAIL` في `.env`)، بلا تسجيل. يُنشأ من الطرفية: `php bin/console user:create --email=<OWNER_EMAIL>`؛ أي بريد آخر يُرفض ولا يستطيع الدخول. تغيير كلمة المرور: `user:password`.
+- MySQL هو الافتراضي (مجرَّب على MariaDB 10.11 المتوافق؛ لم يُجرَّب على mysql:8.0 نفسه). الاختبارات تعمل على الاثنين: `DB_DRIVER=mysql php tests/php/run.php`.
 - الهدف: يُترجم إلى `.mind` في متصفح المالك ثم يُرفع مع الصورة؛ الزوار يحمّلون `.mind` جاهزاً. رابط الزائر `/s/{slug}`.
 - الحدّ لكل جهاز لكل رابط (جدول `rate_limits`، نافذة ثابتة): فتح 60/ساعة، طلب 5/ساعة؛ الدخول 5 محاولات/15د لكل بريد+جهاز و30 لكل IP. الجهاز = HMAC(IP|User-Agent) بـ`APP_KEY`. القيم في `app/Config/app.php`.
 - خلف نفق/وكيل: `TRUSTED_PROXY=true` ليُقرأ IP الحقيقي (CF-Connecting-IP / X-Real-IP / X-Forwarded-For).

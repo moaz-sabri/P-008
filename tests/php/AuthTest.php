@@ -96,4 +96,16 @@ return [
         $_SESSION['user_id'] = 999;
         assert_same(302, send(request('GET', '/targets'))->status);
     },
+    'only the owner can exist and sign in' => function (): void {
+        fresh();
+        putenv('OWNER_EMAIL=boss@example.com');
+        try {
+            $auth = new AuthService();
+            assert_throws(fn () => $auth->createUser('other@example.com', 'a-long-password'), ValidationException::class);
+            $auth->createUser('boss@example.com', 'a-long-password');
+            assert_same('boss@example.com', $auth->login('Boss@Example.com', 'a-long-password', 'dev')->email);
+        } finally {
+            putenv('OWNER_EMAIL');
+        }
+    },
 ];

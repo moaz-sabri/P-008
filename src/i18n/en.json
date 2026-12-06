@@ -42,6 +42,7 @@
   "login.throttled": "Too many attempts. Try again in a while.",
   "login.note": "Accounts are created by the administrator only.",
   "auth.email_invalid": "Invalid email address",
+  "auth.not_owner": "This email is not the owner (OWNER_EMAIL)",
   "auth.email_taken": "This email is already registered",
   "auth.email_unknown": "No account with this email",
   "auth.password_short": "The password needs at least 10 characters",

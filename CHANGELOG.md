@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Owner-only sign-in: `OWNER_EMAIL` is the only account that can be created or sign in.
+- Tests run against MySQL too (tables are truncated between tests).
 ### Added
 - Full-stack (PHP/Slim, MySQL, Twig): login-only accounts created from the console, CSRF, login throttling.
 - Private targets: image compiled in the owner's browser, stored per account, public link `/s/{slug}`, 3D model choice, WhatsApp order via redirect.
