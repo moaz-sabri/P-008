@@ -31,8 +31,10 @@ function greeting(THREE, label) {
 const MODEL_SIZE = 0.42; // the longest side of an uploaded model, in the target's width units
 
 /** Loads an uploaded .glb into `holder`, centred and scaled to MODEL_SIZE. Resolves with its animation mixer (or null). */
-async function loadModel(THREE, GLTFLoader, url, holder) {
-    const gltf = await new GLTFLoader().loadAsync(url);
+async function loadModel(THREE, loader, url, holder) {
+    const gltf = await loader.loadAsync(url);
+    // The soft room is dim for fully metallic surfaces: lift what they reflect.
+    gltf.scene.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 3; });
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = box.getSize(new THREE.Vector3());
     const scale = MODEL_SIZE / (Math.max(size.x, size.y, size.z) || 1);
@@ -51,11 +53,11 @@ async function loadModel(THREE, GLTFLoader, url, holder) {
  * @param {object} THREE
  * @param {string} label text above the image ("" for none)
  * @param {string} model "burger" | "badge" | "file"
- * @param {{ GLTFLoader?: Function, modelUrl?: string, onModelError?: (error: Error) => void }} extras
+ * @param {{ loader?: object, modelUrl?: string, environment?: object, onModelError?: (error: Error) => void }} extras
  * @returns {{ object: object, tick: (ms: number) => void, appear: () => void, tap: () => void }}
  * appear() replays the entrance; tap() takes the burger apart and puts it back.
  */
-export function drawOverlay(THREE, label, model = "burger", { GLTFLoader, modelUrl, onModelError } = {}) {
+export function drawOverlay(THREE, label, model = "burger", { loader, modelUrl, environment, onModelError } = {}) {
     let now = 0, born = null, tapped = -Infinity, last = null;
     const layers = model === "burger" ? burgerLayers(THREE) : [];
     const burger = new THREE.Group();
@@ -83,8 +85,8 @@ export function drawOverlay(THREE, label, model = "burger", { GLTFLoader, modelU
     upload.visible = false;
     stand.add(upload);
     let mixer = null, loadedAt = null;
-    if (model === "file" && modelUrl && GLTFLoader) {
-        loadModel(THREE, GLTFLoader, modelUrl, upload).then(m => { mixer = m; upload.visible = true; loadedAt = now; }, onModelError);
+    if (model === "file" && modelUrl && loader) {
+        loadModel(THREE, loader, modelUrl, upload).then(m => { mixer = m; upload.visible = true; loadedAt = now; }, onModelError);
     }
 
     const sign = label ? greeting(THREE, label) : null;
@@ -99,6 +101,8 @@ export function drawOverlay(THREE, label, model = "burger", { GLTFLoader, modelU
 
     return {
         object,
+        // Metallic materials (the glTF default) look black without something to reflect: uploaded models get a soft room.
+        environment: model === "file" ? environment ?? null : null,
         appear: () => { born = null; tapped = -Infinity; },
         tap: () => { if (now - tapped > 1600) tapped = now; },
         tick: ms => {

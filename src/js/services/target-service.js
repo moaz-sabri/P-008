@@ -1,5 +1,16 @@
 // Preparing and sending a new target: the image is compiled in the owner's browser, the server stores the result.
-import { loadMindAr } from "../repositories/target-repository.js";
+import { loadMindAr, modelLoader } from "../repositories/target-repository.js";
+
+/** Reads the model file the way the visitors' browsers will; throws when it cannot be shown. */
+export async function checkModel(file) {
+    const MindAr = await loadMindAr();
+    const loader = modelLoader(MindAr);
+    try {
+        await loader.parseAsync(await file.arrayBuffer(), "");
+    } finally {
+        loader.dracoLoader?.dispose();
+    }
+}
 
 const MAX_SIDE = 1024; // enough to recognise a card or cover, and keeps the compiled file small
 

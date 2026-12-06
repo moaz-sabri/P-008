@@ -5,7 +5,7 @@ return [
     'name' => 'Scan AR',
     'security' => [
         // The camera view needs blob:/data: (compiled targets, TensorFlow workers) and media from blob:.
-        'csp' => "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        'csp' => "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         'headers' => [
             'Permissions-Policy' => 'camera=(self), microphone=(), geolocation=()',
             'X-Frame-Options' => 'DENY',

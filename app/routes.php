@@ -12,7 +12,8 @@ return static function (Router $r): void {
     // Public.
     $r->get('/', [HomeController::class, 'index']);
     $r->get('/s/{slug}', [HomeController::class, 'show']);
-    $r->get('/s/{slug}/order', [HomeController::class, 'order']);
+    $r->get('/s/{slug}/go', [HomeController::class, 'go']);
+    $r->get('/demo', [HomeController::class, 'demo']);
     $r->get('/api/health', [HomeController::class, 'health']);
 
     // Sign-in only (accounts are created with `php bin/console user:create`).

@@ -1,7 +1,18 @@
 {% extends 'layouts/base.twig' %}
 {% block page %}{{ target ? 'target-edit' : 'target-new' }}{% endblock %}
+{% macro field(type, name, value, error, label) %}
+  {% set inputType = {phone: 'tel', email: 'email', url: 'url'}[name] ?? 'text' %}
+  {% set ltr = name in ['phone', 'email', 'url', 'username', 'place'] %}
+  <label>{{ label }}
+    <input class="form-control mt-1 {{ error ? 'is-invalid' }}" type="{{ inputType }}" name="a_{{ type }}_{{ name }}" value="{{ value }}"{% if ltr %} dir="ltr"{% endif %} maxlength="500" autocomplete="off">
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+  </label>
+{% endmacro %}
 {% block body %}
-{% set v = old|length ? old : (target ? {name: target.name, greeting: target.greeting, model: target.model, phone: target.phone, order_text: target.order_text, order_enabled: target.order_enabled} : {model: 'burger', order_enabled: 1}) %}
+{% import _self as f %}
+{% set current = target ? target.action() : {type: 'whatsapp', label: '', data: {}} %}
+{% set v = old|length ? old : (target ? {name: target.name, greeting: target.greeting, model: target.model, action_type: current.type, action_label: current.label, is_public: target.is_public, public_title: target.public_title, public_text: target.public_text} : {model: 'burger', action_type: 'whatsapp'}) %}
+{% set picked = v.action_type ?? 'whatsapp' %}
 <div class="auth-card wide">
   <div class="page-head"><h1>{{ target ? t('targets.edit') : t('targets.new') }}</h1></div>
   <form class="card" id="target-form" method="post" action="{{ target ? url('/targets/' ~ target.id) : url('/targets') }}" enctype="multipart/form-data" novalidate>
@@ -24,28 +35,57 @@
       </label>
       <label>{{ t('target.model') }}
         <select class="form-select mt-1" name="model">
-          <option value="burger" {{ v.model == 'burger' ? 'selected' }}>{{ t('target.model.burger') }}</option>
-          <option value="badge" {{ v.model == 'badge' ? 'selected' }}>{{ t('target.model.badge') }}</option>
-          <option value="file" {{ v.model == 'file' ? 'selected' }}>{{ t('target.model.file') }}</option>
+          {% for m in ['burger', 'badge', 'file'] %}<option value="{{ m }}" {{ v.model == m ? 'selected' }}>{{ t('target.model.' ~ m) }}</option>{% endfor %}
         </select>
         {% if errors.model %}<div class="text-danger small mt-1">{{ errors.model }}</div>{% endif %}
       </label>
       <label>{{ t('target.modelFile') }}
-        <input class="form-control mt-1 {{ errors.model_file ? 'is-invalid' }}" type="file" name="model_file" accept=".glb,model/gltf-binary">
+        <input class="form-control mt-1 {{ errors.model_file ? 'is-invalid' }}" type="file" name="model_file" accept=".glb,model/gltf-binary" data-model-file>
         <small class="text-body-secondary d-block mt-1">{{ t('target.modelFileHint') }}{% if target and target.model_path %} {{ t('target.modelCurrent') }}{% endif %}</small>
         <div class="invalid-feedback" data-error="model_file">{{ errors.model_file }}</div>
       </label>
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="order_enabled" id="order_enabled" value="1" {{ v.order_enabled ? 'checked' }}>
-        <label class="form-check-label" for="order_enabled">{{ t('target.orderEnabled') }}</label>
-      </div>
-      <label>{{ t('target.phone') }}
-        <input class="form-control mt-1 {{ errors.phone ? 'is-invalid' }}" name="phone" value="{{ v.phone }}" inputmode="tel" dir="ltr" placeholder="+49 151 0000000">
-        {% if errors.phone %}<div class="invalid-feedback">{{ errors.phone }}</div>{% endif %}
-      </label>
-      <label>{{ t('target.orderText') }}
-        <input class="form-control mt-1" name="order_text" value="{{ v.order_text }}" maxlength="200">
-      </label>
+
+      <fieldset class="d-grid gap-3 border rounded-3 p-3">
+        <legend class="h6 float-none px-1 mb-0">{{ t('action.title') }}</legend>
+        <label>{{ t('action.type') }}
+          <select class="form-select mt-1" name="action_type" data-action-type>
+            <option value="none" {{ picked == 'none' ? 'selected' }}>{{ t('action.type.none') }}</option>
+            {% for type, fields in action_types %}<option value="{{ type }}" {{ picked == type ? 'selected' }}>{{ t('action.type.' ~ type) }}</option>{% endfor %}
+          </select>
+          {% if errors.action_type %}<div class="text-danger small mt-1">{{ errors.action_type }}</div>{% endif %}
+        </label>
+        <label data-action-label>{{ t('action.label') }}
+          <input class="form-control mt-1 {{ errors.action_label ? 'is-invalid' }}" name="action_label" value="{{ v.action_label }}" maxlength="40" placeholder="{{ t('action.labelHint') }}">
+          {% if errors.action_label %}<div class="invalid-feedback">{{ errors.action_label }}</div>{% endif %}
+        </label>
+        {% for type, fields in action_types %}
+          <div class="d-grid gap-3" data-action-fields="{{ type }}" {{ picked == type ? '' : 'hidden' }}>
+            <small class="text-body-secondary">{{ t('action.hint.' ~ type) }}</small>
+            {% for name in fields %}
+              {% set key = 'a_' ~ type ~ '_' ~ name %}
+              {{ f.field(type, name, old[key] ?? (current.type == type ? current.data[name] ?? '' : ''), errors[key] ?? '', t('action.field.' ~ name)) }}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </fieldset>
+
+      <fieldset class="d-grid gap-3 border rounded-3 p-3">
+        <legend class="h6 float-none px-1 mb-0">{{ t('target.explore') }}</legend>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="is_public" id="is_public" value="1" {{ v.is_public ? 'checked' }}>
+          <label class="form-check-label" for="is_public">{{ t('target.isPublic') }}</label>
+        </div>
+        <label>{{ t('target.publicTitle') }}
+          <input class="form-control mt-1 {{ errors.public_title ? 'is-invalid' }}" name="public_title" value="{{ v.public_title }}" maxlength="60">
+          {% if errors.public_title %}<div class="invalid-feedback">{{ errors.public_title }}</div>{% endif %}
+        </label>
+        <label>{{ t('target.publicText') }}
+          <input class="form-control mt-1 {{ errors.public_text ? 'is-invalid' }}" name="public_text" value="{{ v.public_text }}" maxlength="160">
+          {% if errors.public_text %}<div class="invalid-feedback">{{ errors.public_text }}</div>{% endif %}
+        </label>
+        <small class="text-body-secondary">{{ t('target.publicHint') }}</small>
+      </fieldset>
+
       <p id="target-status" class="small text-body-secondary mb-0" role="status"></p>
       <button class="btn btn-primary" type="submit">{{ target ? t('target.save') : t('target.create') }}</button>
     </div>

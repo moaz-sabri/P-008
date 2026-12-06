@@ -1,0 +1,28 @@
+{% extends 'layouts/base.twig' %}
+{% block page %}explore{% endblock %}
+{% block body %}
+<div class="page-head"><h1>{{ t('explore.title') }}</h1></div>
+<div class="explore-grid">
+  {% if page == 1 %}
+    <a class="explore-card" href="{{ url('/demo') }}">
+      <img src="{{ asset('demo/target.png') }}" alt="" loading="lazy">
+      <span class="explore-title">{{ t('explore.demo') }}</span>
+      <span class="explore-text">{{ t('explore.demoText') }}</span>
+    </a>
+  {% endif %}
+  {% for target in targets %}
+    <a class="explore-card" href="{{ url('/s/' ~ target.slug) }}">
+      <img src="{{ url(target.image_path) }}" alt="" loading="lazy">
+      <span class="explore-title" dir="auto">{{ target.public_title }}</span>
+      {% if target.public_text %}<span class="explore-text" dir="auto">{{ target.public_text }}</span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% if targets is empty and page == 1 %}<p class="empty mt-3">{{ t('explore.empty') }}</p>{% endif %}
+{% if pages > 1 %}
+  <nav class="d-flex justify-content-between mt-3" aria-label="{{ t('explore.title') }}">
+    {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/') }}?page={{ page - 1 }}">{{ t('explore.prev') }}</a>{% else %}<span></span>{% endif %}
+    {% if page < pages %}<a class="btn btn-sm btn-outline-secondary" href="{{ url('/') }}?page={{ page + 1 }}">{{ t('explore.next') }}</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

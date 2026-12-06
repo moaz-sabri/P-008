@@ -1,27 +1,62 @@
-// The new-target form: compiles the chosen image in the browser, then sends everything in one request.
+// The target form (new and edit): shows the fields of the chosen button template, checks the 3D model the way
+// visitors' browsers will read it, and — for a new target — compiles the image in the browser and sends everything in one request.
 import { t } from "../i18n.js";
-import { compileTarget, sendTarget } from "../services/target-service.js";
+import { checkModel, compileTarget, sendTarget } from "../services/target-service.js";
+
+const MODEL_MESSAGES = [[/KTX2|basis/i, "target.modelKtx2"]];
 
 export function mountTargetForm(form) {
+    const isNew = Boolean(form.elements.image);
     const status = form.querySelector("#target-status");
     const submit = form.querySelector("[type=submit]");
     const imageError = form.querySelector("[data-error=image]");
+    const modelError = form.querySelector("[data-error=model_file]");
+    const type = form.querySelector("[data-action-type]");
 
-    const fail = (message, field) => {
+    // Only the fields of the chosen template are shown; "no button" hides its text too.
+    const syncAction = () => {
+        form.querySelectorAll("[data-action-fields]").forEach(box => { box.hidden = box.dataset.actionFields !== type.value; });
+        form.querySelector("[data-action-label]").hidden = type.value === "none";
+    };
+    type.addEventListener("change", syncAction);
+    syncAction();
+
+    const mark = (error, message) => {
         status.textContent = message;
-        if (field && imageError) {
-            imageError.textContent = message;
-            imageError.previousElementSibling?.classList.add("is-invalid");
+        if (error) {
+            error.textContent = message;
+            error.previousElementSibling?.classList.add("is-invalid");
         }
         submit.disabled = false;
     };
+    const clear = error => error?.previousElementSibling?.classList.remove("is-invalid");
+
+    /** Returns false (and says why) when the chosen model file cannot be shown. */
+    async function modelOk() {
+        const file = form.elements.model_file.files[0];
+        if (form.elements.model.value !== "file" || !file) return true;
+        try {
+            await checkModel(file);
+            return true;
+        } catch (error) {
+            console.error("The 3D model cannot be read", error);
+            const known = MODEL_MESSAGES.find(([pattern]) => pattern.test(error?.message ?? ""));
+            mark(modelError, known ? t(known[1]) : t("target.modelUnreadable", { reason: String(error?.message ?? error).slice(0, 120) }));
+            return false;
+        }
+    }
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
-        const image = form.elements.image.files[0];
-        if (!image) return fail(t("target.image_required"), true);
         submit.disabled = true;
-        imageError?.previousElementSibling?.classList.remove("is-invalid");
+        clear(imageError);
+        clear(modelError);
+        status.textContent = "";
+        if (!(await modelOk())) return;
+        if (!isNew) return void form.submit(); // editing: the server saves the form as it is
+
+        const image = form.elements.image.files[0];
+        if (!image) return mark(imageError, t("target.image_required"));
         status.textContent = t("target.preparing", { n: 0 });
         try {
             const body = new FormData(form);
@@ -30,10 +65,10 @@ export function mountTargetForm(form) {
             const result = await sendTarget(form.action, body);
             if (result.ok) return void (location.href = result.data.redirect);
             const unknown = result.status === 413 ? t("target.tooLarge") : result.status ? t("target.serverError") : "";
-            fail(result.error?.message || unknown || t("target.failed"), Boolean(result.error?.fields?.image));
+            mark(result.error?.fields?.image ? imageError : result.error?.fields?.model_file ? modelError : null, result.error?.message || unknown || t("target.failed"));
         } catch (error) {
             console.error(error);
-            fail(t("target.failed"), true);
+            mark(imageError, t("target.failed"));
         }
     });
 }

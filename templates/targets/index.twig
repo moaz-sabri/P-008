@@ -14,7 +14,7 @@
         <img class="target-thumb" src="{{ url(target.image_path) }}" alt="" width="64" height="64" loading="lazy">
         <div class="flex-grow-1 min-w-0">
           <div class="fw-medium text-break" dir="auto">{{ target.name }}</div>
-          <small class="text-body-secondary d-block">{{ t('targets.link') }}</small>
+          <small class="text-body-secondary d-block">{{ t('targets.link') }}{% if target.is_public %} · {{ t('targets.inExplore') }}{% endif %}</small>
           <input class="form-control form-control-sm link-field" type="text" readonly dir="ltr" value="{{ app_url }}{{ url('/s/' ~ target.slug) }}" aria-label="{{ t('targets.link') }}">
           {% set st = stats[target.id] %}
           <small class="d-block mt-1" data-stats>{{ t('targets.stats', {scans: st.scans, weekScans: st.week_scans, orders: st.orders, weekOrders: st.week_orders}) }}</small>

@@ -22,6 +22,7 @@ function fresh(): void
     }
     $_SESSION = [];
     putenv('TRUSTED_PROXY=false');
+    putenv('OWNER_EMAIL'); // the tests make several accounts
 }
 
 function request(string $method, string $path, array $post = [], array $server = [], array $files = []): Request

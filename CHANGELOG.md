@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Added (buttons and Explore)
+- The button is a template: WhatsApp, call, website, Google review, map, e-mail, contact card (vCard), Instagram — or none; own button text.
+- Explore page on `/` for targets the owner makes public; the demo moved to `/demo`.
+- Uploaded models: Draco and meshopt compression, and an environment light so metallic materials are no longer black; the model is read in the owner's browser before saving.
+### Changed
+- `/s/{slug}/order` is now `/s/{slug}/go`.
 ### Added (stage 2 finish)
 - Own 3D model (.glb) per target, or the drawn burger / ring; the text above the image and the WhatsApp order button are optional.
 - Per-target statistics (opens and order taps, per day, last 7 days) on the owner's dashboard.

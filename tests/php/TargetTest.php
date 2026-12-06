@@ -9,7 +9,7 @@ use App\Repositories\TargetRepository;
 use App\Services\{TargetFiles, TargetService, ValidationException};
 use App\Support\WhatsApp;
 
-$input = ['name' => 'My menu', 'greeting' => 'Welcome', 'model' => 'burger', 'phone' => '+49 (151) 000-0000', 'order_text' => '', 'order_enabled' => '1'];
+$input = ['name' => 'My menu', 'greeting' => 'Welcome', 'model' => 'burger', 'action_type' => 'whatsapp', 'a_whatsapp_phone' => '+49 (151) 000-0000', 'a_whatsapp_text' => ''];
 $files = ['image' => ['name' => 'a.png'], 'mind' => ['name' => 'a.mind']];
 
 return [
@@ -18,8 +18,8 @@ return [
         $user = makeUser();
         $target = (new TargetService(new TargetRepository(), new FakeFiles()))->create((int) $user->id, $input, $files);
         assert_same(10, strlen($target->slug));
-        assert_same('491510000000', $target->phone);
-        assert_same(t('scan.orderText'), $target->order_text);
+        assert_same('491510000000', $target->action()['data']['phone']);
+        assert_same('', $target->action()['data']['text']); // empty = the default message, chosen when it is sent
         assert_same('uploads/new.mind', $target->mind_path);
     },
 
@@ -27,7 +27,7 @@ return [
         fresh();
         $service = new TargetService(new TargetRepository(), new FakeFiles());
         $user = makeUser();
-        foreach ([['name', ''], ['greeting', str_repeat('x', 31)], ['model', 'dragon'], ['phone', '12345']] as [$field, $value]) {
+        foreach ([['name', ''], ['greeting', str_repeat('x', 31)], ['model', 'dragon'], ['a_whatsapp_phone', '12345'], ['action_type', 'teleport']] as [$field, $value]) {
             try {
                 $service->create((int) $user->id, [$field => $value] + $input, $files);
                 throw new RuntimeException("$field should be refused");
@@ -92,27 +92,100 @@ return [
         assert_true(WhatsApp::normalize('1234567890123456') === null);
         assert_same('https://wa.me/491510?text=a%20%26%20b', WhatsApp::url('+49 151 0', 'a & b'));
     },
-    'the owner may use a model file, drop the text and hide the order button' => function () use ($input, $files): void {
+    'the owner may use a model file, drop the text and have no button' => function () use ($input, $files): void {
         fresh();
         $fake = new FakeFiles();
         $service = new TargetService(new TargetRepository(), $fake);
         $user = makeUser();
-        // "file" needs the upload; without the phone nothing is wrong when the button is off.
-        $t = $service->create((int) $user->id, ['model' => 'file', 'greeting' => '', 'order_enabled' => '', 'phone' => ''] + $input, $files + ['model_file' => ['name' => 'a.glb']]);
+        $t = $service->create((int) $user->id, ['model' => 'file', 'greeting' => '', 'action_type' => 'none'] + $input, $files + ['model_file' => ['name' => 'a.glb']]);
         assert_same('uploads/new.glb', $t->model_path);
         assert_same('', $t->greeting);
-        assert_same(0, (int) $t->order_enabled);
+        assert_true(!$t->hasAction());
         // Switching back to a drawn model forgets (and deletes) the file.
         $back = $service->update((int) $t->id, (int) $user->id, ['model' => 'burger'] + $input);
         assert_true($back->model_path === null);
         assert_same(['uploads/new.glb'], $fake->deleted);
-        // A phone is still required while the button is on.
-        assert_throws(fn () => $service->update((int) $t->id, (int) $user->id, ['phone' => ''] + $input), ValidationException::class);
-        // With the button off the page has no order link, and the order route is gone.
-        $service->update((int) $t->id, (int) $user->id, ['order_enabled' => '', 'phone' => ''] + $input);
+        // While a button is chosen its required values are required.
+        assert_throws(fn () => $service->update((int) $t->id, (int) $user->id, ['a_whatsapp_phone' => ''] + $input), ValidationException::class);
+        // No button: no link in the page and no /go route.
+        $service->update((int) $t->id, (int) $user->id, ['action_type' => 'none'] + $input);
         $page = send(request('GET', '/s/' . $t->slug));
-        assert_true(str_contains($page->body, 'data-order=""'));
-        assert_same(404, send(request('GET', '/s/' . $t->slug . '/order'))->status);
+        assert_true(str_contains($page->body, 'data-action=""'));
+        assert_same(404, send(request('GET', '/s/' . $t->slug . '/go'))->status);
+    },
+
+    'every button template resolves to what the visitor opens' => function (): void {
+        $d = fn (array $x) => $x;
+        $cases = [
+            ['whatsapp', ['phone' => '+49 151 000', 'text' => ''], 'https://wa.me/49151000?text=' . rawurlencode(t('scan.orderText'))],
+            ['call', ['phone' => '00 49 151 000 00'], 'tel:+4915100000'],
+            ['link', ['url' => 'example.com/menu'], 'https://example.com/menu'],
+            ['review', ['place' => 'ChIJN1t_tDeuEmsRUsoyG83frY4'], 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4'],
+            ['review', ['place' => 'https://g.page/r/abc/review'], 'https://g.page/r/abc/review'],
+            ['map', ['place' => 'Alexanderplatz Berlin'], 'https://www.google.com/maps/search/?api=1&query=Alexanderplatz%20Berlin'],
+            ['email', ['email' => 'a@b.co', 'subject' => 'Hi there', 'body' => ''], 'mailto:a@b.co?subject=Hi%20there'],
+            ['instagram', ['username' => '@my.shop'], 'https://www.instagram.com/my.shop/'],
+        ];
+        foreach ($cases as [$type, $in, $expected]) {
+            $fields = array_fill_keys(\App\Support\Action::TYPES[$type], '');
+            $out = \App\Support\Action::resolve($type, \App\Support\Action::clean($type, $in + $fields));
+            assert_same('redirect', $out['kind']);
+            assert_same($expected, $out['value'], $type);
+        }
+        $card = \App\Support\Action::resolve('contact', \App\Support\Action::clean('contact', ['name' => 'Cafe, Berlin', 'phone' => '+49 151 000', 'email' => '', 'org' => '', 'url' => '']));
+        assert_same('vcard', $card['kind']);
+        assert_true(str_contains($card['value'], "FN:Cafe\\, Berlin\r\n") && str_contains($card['value'], 'TEL;TYPE=CELL:+49151000'));
+    },
+
+    'button values are validated, and only http(s) links are allowed' => function (): void {
+        $bad = [
+            ['link', ['url' => 'javascript:alert(1)']], ['link', ['url' => 'data:text/html,x']], ['link', ['url' => 'https://nodot']], ['link', ['url' => '']],
+            ['call', ['phone' => '12']], ['email', ['email' => 'nope']], ['instagram', ['username' => 'a b/c']],
+            ['review', ['place' => 'javascript:x']], ['contact', ['name' => 'Only a name']], ['whatsapp', ['phone' => '']],
+        ];
+        foreach ($bad as [$type, $in]) {
+            $fields = array_fill_keys(\App\Support\Action::TYPES[$type], '');
+            assert_throws(fn () => \App\Support\Action::clean($type, $in + $fields), ValidationException::class);
+        }
+    },
+
+    'a contact button downloads a vcard, and the number is not in the page' => function () use ($input, $files): void {
+        fresh();
+        $user = makeUser();
+        $service = new TargetService(new TargetRepository(), new FakeFiles());
+        $t = $service->create((int) $user->id, ['action_type' => 'contact', 'a_contact_name' => 'Cafe Nour', 'a_contact_phone' => '+49 151 2345678'] + $input, $files);
+        $page = send(request('GET', '/s/' . $t->slug));
+        assert_true(!str_contains($page->body, '4915123'), 'the number stays on the server');
+        assert_true(str_contains($page->body, t('action.label.contact')));
+        $card = send(request('GET', '/s/' . $t->slug . '/go'));
+        assert_same(200, $card->status);
+        assert_true(str_contains($card->headers['Content-Type'], 'text/vcard'));
+        assert_true(str_contains($card->headers['Content-Disposition'], 'attachment'));
+        assert_true(str_contains($card->body, 'FN:Cafe Nour'));
+    },
+
+    'explore lists only targets the owner made public, newest first' => function () use ($input, $files): void {
+        fresh();
+        $user = makeUser();
+        $service = new TargetService(new TargetRepository(), new FakeFiles());
+        $private = $service->create((int) $user->id, ['name' => 'Secret'] + $input, $files);
+        $public = $service->create((int) $user->id, ['is_public' => '1', 'public_title' => 'Corner Cafe', 'public_text' => 'Best tea'] + $input, $files);
+        assert_throws(fn () => $service->create((int) $user->id, ['is_public' => '1', 'public_title' => ''] + $input, $files), ValidationException::class);
+        $home = send(request('GET', '/'));
+        assert_same(200, $home->status);
+        assert_true(str_contains($home->body, 'Corner Cafe') && str_contains($home->body, 'Best tea'));
+        assert_true(str_contains($home->body, '/s/' . $public->slug));
+        assert_true(!str_contains($home->body, '/s/' . $private->slug) && !str_contains($home->body, 'Secret'));
+        assert_same(200, send(request('GET', '/demo'))->status);
+    },
+
+    'a target saved before the button became a template still works' => function (): void {
+        fresh();
+        $t = makeTarget(makeUser()); // only the old phone / order_text columns are filled
+        $r = send(request('GET', '/s/abcde23456/go'));
+        assert_same('https://wa.me/491510000000?text=I%20want%20to%20order%20%26%20pay', $r->headers['Location']);
+        \App\Models\Target::query()->whereKey($t->id)->update(['action_type' => 'none']);
+        assert_same(404, send(request('GET', '/s/abcde23456/go'))->status);
     },
 
     'only a real binary glTF is accepted as a model' => function (): void {

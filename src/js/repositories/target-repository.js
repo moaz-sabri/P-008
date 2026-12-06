@@ -13,3 +13,11 @@ export async function loadImage(url) {
     await image.decode();
     return image;
 }
+
+/** A glTF loader that also reads Draco- and meshopt-compressed models (decoders are served from /vendor/). */
+export function modelLoader(MindAr) {
+    const loader = new MindAr.GLTFLoader();
+    loader.setDRACOLoader(new MindAr.DRACOLoader().setDecoderPath(new URL("/vendor/draco/", location.origin).href));
+    loader.setMeshoptDecoder(MindAr.MeshoptDecoder);
+    return loader;
+}

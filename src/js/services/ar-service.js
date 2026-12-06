@@ -22,7 +22,7 @@ async function compile(MindAr, url, onProgress) {
 }
 
 /**
- * @param {{ container: HTMLElement, target: string, mind?: string, draw: (THREE: object, MindAr: object) => { object: object, tick: (ms: number) => void, appear: () => void, tap: () => void },
+ * @param {{ container: HTMLElement, target: string, mind?: string, draw: (THREE: object, MindAr: object, renderer: object) => { object: object, environment?: object, tick: (ms: number) => void, appear: () => void, tap: () => void },
  *           onState: (state: string, percent?: number) => void }} options
  * @returns {{ stop: () => void, tap: () => void }}
  */
@@ -62,7 +62,8 @@ export function startAr({ container, target, mind, draw, onState }) {
 
         mindar = new MindAr.MindARThree({ container: host, imageTargetSrc: targetUrl, uiLoading: "no", uiScanning: "no", uiError: "no" });
         const { renderer, scene, camera } = mindar;
-        overlay = draw(MindAr.THREE, MindAr);
+        overlay = draw(MindAr.THREE, MindAr, renderer);
+        scene.environment = overlay.environment ?? null;
         const anchor = mindar.addAnchor(0);
         anchor.group.add(overlay.object);
         anchor.onTargetFound = () => {

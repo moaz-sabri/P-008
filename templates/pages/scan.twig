@@ -2,6 +2,6 @@
 {% block page %}scan{% endblock %}
 {% block nav %}{% if not private_link %}{{ parent() }}{% endif %}{% endblock %}
 {% block body %}
-<div id="scan-root" data-target="{{ scan.target }}" data-mind="{{ scan.mind }}" data-model="{{ scan.model }}" data-greeting="{{ scan.greeting }}" data-model-url="{{ scan.model_url }}" data-order="{{ scan.order }}"></div>
+<div id="scan-root" data-target="{{ scan.target }}" data-mind="{{ scan.mind }}" data-model="{{ scan.model }}" data-greeting="{{ scan.greeting }}" data-model-url="{{ scan.model_url }}" data-action="{{ scan.action }}" data-action-label="{{ scan.action_label }}"></div>
 {% if not private_link %}<a class="d-block text-center small mt-3" href="{{ scan.target }}" target="_blank" rel="noopener">{{ t('scan.demoTarget') }}</a>{% endif %}
 {% endblock %}

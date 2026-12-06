@@ -28,6 +28,17 @@ final class TargetRepository
         return Target::query()->where('slug', $slug)->first();
     }
 
+    /** @return list<Target> the public targets for one page of Explore, newest first */
+    public function publicPage(int $page, int $perPage): array
+    {
+        return Target::query()->where('is_public', 1)->orderByDesc('id')->skip(max(0, $page - 1) * $perPage)->take($perPage)->get()->all();
+    }
+
+    public function publicCount(): int
+    {
+        return Target::query()->where('is_public', 1)->count();
+    }
+
     public function slugExists(string $slug): bool
     {
         return Target::query()->where('slug', $slug)->exists();

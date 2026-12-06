@@ -12,7 +12,7 @@ document.getElementById("theme-toggle")?.addEventListener("click", () => theme.t
 
 const page = document.body.dataset.page;
 if (page === "scan") mountScan(document.getElementById("scan-root"));
-if (page === "target-new") mountTargetForm(document.getElementById("target-form"));
+if (page === "target-new" || page === "target-edit") mountTargetForm(document.getElementById("target-form"));
 
 // Copy the link next to the button; confirm before a delete form is sent.
 document.addEventListener("click", async event => {

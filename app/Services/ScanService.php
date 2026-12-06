@@ -6,7 +6,7 @@ namespace App\Services;
 use App\Models\Target;
 use App\Core\Logger;
 use App\Repositories\{StatsRepository, TargetRepository};
-use App\Support\WhatsApp;
+use App\Support\Action;
 
 /** The public side of a target: opening its page and tapping order, each limited per device and link. */
 final class ScanService
@@ -29,16 +29,26 @@ final class ScanService
         return $target;
     }
 
-    /** @return string|null the WhatsApp URL, null when the link does not exist @throws RateLimitedException */
-    public function order(string $slug, string $device): ?string
+    /**
+     * What the visitor gets when tapping the button; null when the link or the button does not exist.
+     * @return array{kind:string,value:string}|null @throws RateLimitedException
+     */
+    public function go(string $slug, string $device): ?array
     {
         $target = $this->targets->findBySlug($slug);
-        if ($target === null || !$target->order_enabled) {
+        if ($target === null || !$target->hasAction()) {
             return null;
         }
         $this->limit('order', $target, $device);
         $this->count($target, 'orders');
-        return WhatsApp::url($target->phone, $target->order_text);
+        $action = $target->action();
+        return Action::resolve($action['type'], $action['data']);
+    }
+
+    /** @return array{targets:list<Target>,pages:int} one page of the public targets */
+    public function explore(int $page, int $perPage): array
+    {
+        return ['targets' => $this->targets->publicPage($page, $perPage), 'pages' => max(1, (int) ceil($this->targets->publicCount() / $perPage))];
     }
 
     /** Statistics never break a visit: a failure is logged and the visitor carries on. */

@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\{HttpException, Request, Response, Session};
 use App\Services\{TargetService, ValidationException};
+use App\Support\Action;
 
 final class TargetController
 {
@@ -25,7 +26,7 @@ final class TargetController
             Session::flash(t('target.limit_reached'), 'danger');
             return Response::redirect('/targets');
         }
-        return Response::view('targets/form', ['target' => null, 'old' => [], 'errors' => []]);
+        return Response::view('targets/form', ['target' => null, 'old' => [], 'errors' => [], 'action_types' => Action::TYPES]);
     }
 
     /** Called by fetch() from the form (it adds the compiled target as `mind`): answers JSON. */
@@ -42,7 +43,7 @@ final class TargetController
 
     public function edit(Request $r, string $id): Response
     {
-        return Response::view('targets/form', ['target' => $this->owned($r, $id), 'old' => [], 'errors' => []]);
+        return Response::view('targets/form', ['target' => $this->owned($r, $id), 'old' => [], 'errors' => [], 'action_types' => Action::TYPES]);
     }
 
     public function update(Request $r, string $id): Response
@@ -51,7 +52,7 @@ final class TargetController
         try {
             $this->targets->update((int) $target->id, (int) $target->user_id, $r->post, $r->files);
         } catch (ValidationException $e) {
-            return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors)], 422);
+            return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors), 'action_types' => Action::TYPES], 422);
         }
         Session::flash(t('target.saved'));
         return Response::redirect('/targets');

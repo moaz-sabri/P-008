@@ -5,7 +5,7 @@ namespace App\Services;
 
 use App\Models\Target;
 use App\Repositories\{StatsRepository, TargetRepository};
-use App\Support\WhatsApp;
+use App\Support\Action;
 
 final class TargetService
 {
@@ -109,15 +109,17 @@ final class TargetService
         return true;
     }
 
-    /** @return array{name:string,greeting:string,model:string,order_enabled:int,phone:string,order_text:string} @throws ValidationException */
+    /** @return array<string,mixed> the columns to save @throws ValidationException */
     private function clean(array $input): array
     {
         $name = trim((string) ($input['name'] ?? ''));
         $greeting = trim((string) ($input['greeting'] ?? ''));
         $model = (string) ($input['model'] ?? '');
-        $orderEnabled = !empty($input['order_enabled']);
-        $phone = WhatsApp::normalize((string) ($input['phone'] ?? ''));
-        $text = trim((string) ($input['order_text'] ?? ''));
+        $type = (string) ($input['action_type'] ?? Action::NONE);
+        $label = trim((string) ($input['action_label'] ?? ''));
+        $public = !empty($input['is_public']);
+        $publicTitle = trim((string) ($input['public_title'] ?? ''));
+        $publicText = trim((string) ($input['public_text'] ?? ''));
         $errors = [];
         if ($name === '' || mb_strlen($name) > 100) {
             $errors['name'] = 'target.name_required';
@@ -128,14 +130,43 @@ final class TargetService
         if (!in_array($model, self::MODELS, true)) {
             $errors['model'] = 'target.model_invalid';
         }
-        if ($orderEnabled && $phone === null) {
-            $errors['phone'] = 'target.phone_invalid';
+        if (mb_strlen($label) > 40) {
+            $errors['action_label'] = 'action.too_long';
+        }
+        $data = [];
+        if ($type !== Action::NONE) {
+            try {
+                $data = Action::clean($type, $this->fieldsOf($input, $type));
+            } catch (ValidationException $e) {
+                foreach ($e->errors as $key => $message) { // action_phone → a_whatsapp_phone: the input's own name
+                    $errors[str_starts_with($key, 'action_') && $key !== 'action_type' ? "a_{$type}_" . substr($key, 7) : $key] = $message;
+                }
+            }
+        }
+        if ($public && ($publicTitle === '' || mb_strlen($publicTitle) > 60)) {
+            $errors['public_title'] = 'target.public_title_required';
+        }
+        if (mb_strlen($publicText) > 160) {
+            $errors['public_text'] = 'action.too_long';
         }
         if ($errors) {
             throw new ValidationException($errors);
         }
-        return ['name' => $name, 'greeting' => $greeting, 'model' => $model, 'order_enabled' => $orderEnabled ? 1 : 0,
-            'phone' => (string) $phone, 'order_text' => mb_substr($text !== '' ? $text : t('scan.orderText'), 0, 200)];
+        return ['name' => $name, 'greeting' => $greeting, 'model' => $model,
+            'action_type' => $type, 'action_label' => $label, 'action_data' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            // The old WhatsApp columns are no longer written: the button lives in action_data.
+            'phone' => '', 'order_text' => '', 'order_enabled' => $type === Action::NONE ? 0 : 1,
+            'is_public' => $public ? 1 : 0, 'public_title' => $public ? $publicTitle : '', 'public_text' => $public ? $publicText : ''];
+    }
+
+    /** The form names each field `a_<type>_<field>`, so the templates never share an input. @return array<string,mixed> */
+    private function fieldsOf(array $input, string $type): array
+    {
+        $out = [];
+        foreach (Action::TYPES[$type] ?? [] as $field) {
+            $out[$field] = $input["a_{$type}_{$field}"] ?? '';
+        }
+        return $out;
     }
 
     private function newSlug(): string
