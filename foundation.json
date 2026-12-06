@@ -1,0 +1,35 @@
+{
+  "standard": "2.3.0",
+  "id": "008",
+  "name": "scan-ar",
+  "title": "Scan AR",
+  "type": "frontend",
+  "tagline": "وجّه الكاميرا إلى صورة فيظهر فوقها محتوى وزر طلب.",
+  "description": "Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة هدف داخل المتصفح (بدون تطبيق ولا خادم) فيظهر فوقها شكل متحرك وزر طلب عبر واتساب.",
+  "features": [
+    "تتبع صورة بالكاميرا",
+    "زر طلب عبر واتساب",
+    "يعمل بالكامل داخل المتصفح"
+  ],
+  "addons": [],
+  "languages": [
+    "ar",
+    "en"
+  ],
+  "build": {
+    "root": "dist",
+    "js": {
+      "src/js/main.js": "app.js"
+    },
+    "css": {
+      "src/sass/app.scss": "app.css"
+    },
+    "html": [
+      "src/index.html"
+    ]
+  },
+  "permissions": [
+    "camera"
+  ],
+  "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}

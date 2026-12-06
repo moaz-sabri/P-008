@@ -1,0 +1,45 @@
+// Scan AR: the shared Foundation design, plus only what this project's features need.
+@import "foundation/index";
+
+// Full-screen camera view: MindAR fills the stage, the controls float above it as glass.
+.scan-view { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    overflow: hidden; color: var(--ink); background: var(--paper);
+    &[open] { animation: rise .2s ease-out; }
+}
+body:has(.scan-view[open]) { overflow: hidden; }
+.scan-stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden;
+    > div { position: absolute; inset: 0; }
+}
+
+.scan-close { @extend %glass; position: absolute; z-index: 2; top: calc(1rem + env(safe-area-inset-top)); inset-inline-start: 1rem; width: 2.75rem; height: 2.75rem; color: var(--ink); }
+
+.scan-bottom { position: absolute; z-index: 2; inset-inline: 0; bottom: calc(1.25rem + env(safe-area-inset-bottom)); width: min(26rem, 100% - 2rem); margin-inline: auto;
+    display: flex; flex-direction: column; align-items: center; gap: .75rem; text-align: center;
+}
+.scan-status { @extend %glass; margin: 0; padding: .55rem 1.1rem; border-radius: var(--radius-pill); font-size: .9rem; font-weight: 600; }
+.scan-order { padding-block: .9rem; box-shadow: var(--shadow-lg); animation: rise .35s ease-out;
+    &.btn-primary { --bs-btn-bg: var(--glass-strong); --bs-btn-color: var(--ink); --bs-btn-border-color: var(--line);
+        --bs-btn-hover-bg: var(--ink); --bs-btn-hover-color: var(--paper); --bs-btn-active-bg: var(--ink); --bs-btn-active-color: var(--paper);
+        -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    }
+}
+
+// Loading ring: spins while starting, fills with --p while the target is prepared.
+.scan-loader { position: absolute; z-index: 1; inset: 0; margin: auto; width: 7rem; height: 7rem; display: none; place-items: center; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums;
+    &::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--ink) calc(var(--p, 25) * 1%), var(--line) 0);
+        -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    }
+}
+.scan-view[data-state="starting"] .scan-loader, .scan-view[data-state="preparing"] .scan-loader { display: grid; }
+.scan-view[data-state="starting"] .scan-loader::before { animation: spin .9s linear infinite; }
+
+// Aiming frame: four corners and a moving line, only while searching.
+.scan-frame { --corner: linear-gradient(var(--ink), var(--ink)); position: absolute; z-index: 1; inset: 0; margin: auto; width: min(72vw, 55vh); aspect-ratio: 1; height: fit-content; display: none; pointer-events: none;
+    background: var(--corner) 0 0, var(--corner) 0 0, var(--corner) 100% 0, var(--corner) 100% 0, var(--corner) 0 100%, var(--corner) 0 100%, var(--corner) 100% 100%, var(--corner) 100% 100%;
+    background-repeat: no-repeat; background-size: 2.25rem 3px, 3px 2.25rem;
+    &::after { content: ""; position: absolute; inset-inline: 6%; top: 8%; height: 2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 14px var(--ink); opacity: .8; animation: sweep 2.2s ease-in-out infinite alternate; }
+}
+.scan-view[data-state="searching"] .scan-frame { display: block; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes sweep { to { top: 92%; } }

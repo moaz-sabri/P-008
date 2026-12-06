@@ -1,0 +1,22 @@
+{
+  "app.title": "Scan AR",
+  "app.empty": "Nothing here yet",
+  "nav.home": "Home",
+  "nav.settings": "Settings",
+  "theme.toggle": "Toggle theme",
+  "scan.idle": "Point the camera at the target image to see the 3D model.",
+  "scan.starting": "Starting the camera…",
+  "scan.preparing": "Preparing the target…",
+  "scan.searching": "Point the camera at the image",
+  "scan.found": "Tap the screen to take the burger apart",
+  "scan.denied": "Camera permission was denied. Allow it in the browser's site settings, then try again.",
+  "scan.unavailable": "No camera available. Check that the link is HTTPS and no other app is using the camera.",
+  "scan.error": "Scanning could not start. Try again.",
+  "scan.start": "Start camera",
+  "scan.retry": "Try again",
+  "scan.order": "Order on WhatsApp",
+  "scan.orderText": "Hello, I would like to order.",
+  "scan.overlay": "Welcome",
+  "scan.demoTarget": "Open the demo target image (on another screen, or print it)",
+  "scan.close": "Close"
+}
