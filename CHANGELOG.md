@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- Only the chosen button template shows its fields (Bootstrap `d-grid` overrode `hidden`).
+- The AR bundle is requested with the build version, so a browser never mixes a new page with an old cached `mindar.js` (`RoomEnvironment is not a constructor`).
+
 ### Changed (debts)
 - Migration `0005` moves the old WhatsApp columns into `action_data` and drops `phone`, `order_text`, `order_enabled` (run `php bin/console migrate`).
 - A target's image can be replaced from the edit form (same link; old image and recognition file deleted).

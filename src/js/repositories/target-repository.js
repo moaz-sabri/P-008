@@ -1,5 +1,6 @@
 // Loads the vendored tracking library and target images.
-export const loadMindAr = () => import(new URL("/vendor/mindar.js", location.origin).href);
+// The bundle changes rarely and has no hash in its name: the page's own ?v= keeps a browser from using an older copy.
+export const loadMindAr = () => import(new URL(`/vendor/mindar.js${new URL(import.meta.url).search}`, location.origin).href);
 
 /** A compiled target (.mind file) as an object URL, or null when the file is missing. */
 export async function loadCompiled(url) {

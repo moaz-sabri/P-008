@@ -63,7 +63,7 @@ export function mountScan(root) {
         session = startAr({
             container: stage, target, mind, onState: show,
             draw: (THREE, MindAr, renderer) => drawOverlay(THREE, greeting, model, {
-                environment: model === "file" ? new THREE.PMREMGenerator(renderer).fromScene(new MindAr.RoomEnvironment(), 0.04).texture : null,
+                environment: model === "file" && MindAr.RoomEnvironment ? new THREE.PMREMGenerator(renderer).fromScene(new MindAr.RoomEnvironment(), 0.04).texture : null,
                 loader: model === "file" ? modelLoader(MindAr) : null, modelUrl,
                 onModelError: error => { console.error("The 3D model could not be loaded", error); status.textContent = t("scan.modelFailed"); }
             })
