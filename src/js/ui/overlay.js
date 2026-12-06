@@ -28,14 +28,38 @@ function greeting(THREE, label) {
         new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false }));
 }
 
+const MODEL_SIZE = 0.42; // the longest side of an uploaded model, in the target's width units
+
+/** Loads an uploaded .glb into `holder`, centred and scaled to MODEL_SIZE. Resolves with its animation mixer (or null). */
+async function loadModel(THREE, GLTFLoader, url, holder) {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = MODEL_SIZE / (Math.max(size.x, size.y, size.z) || 1);
+    gltf.scene.position.sub(box.getCenter(new THREE.Vector3()));
+    const fit = new THREE.Group();
+    fit.scale.setScalar(scale);
+    fit.add(gltf.scene);
+    holder.add(fit);
+    if (!gltf.animations.length) return null;
+    const mixer = new THREE.AnimationMixer(gltf.scene);
+    gltf.animations.forEach(clip => mixer.clipAction(clip).play());
+    return mixer;
+}
+
 /**
+ * @param {object} THREE
+ * @param {string} label text above the image ("" for none)
+ * @param {string} model "burger" | "badge" | "file"
+ * @param {{ GLTFLoader?: Function, modelUrl?: string, onModelError?: (error: Error) => void }} extras
  * @returns {{ object: object, tick: (ms: number) => void, appear: () => void, tap: () => void }}
  * appear() replays the entrance; tap() takes the burger apart and puts it back.
  */
-export function drawOverlay(THREE, label, model = "burger") {
+export function drawOverlay(THREE, label, model = "burger", { GLTFLoader, modelUrl, onModelError } = {}) {
+    let now = 0, born = null, tapped = -Infinity, last = null;
     const layers = model === "burger" ? burgerLayers(THREE) : [];
     const burger = new THREE.Group();
-    burger.add(...layers);
+    for (const layer of layers) burger.add(layer);
 
     // Tilted halfway, so it reads well on a flat menu card and on an upright screen.
     const stand = new THREE.Group();
@@ -54,21 +78,32 @@ export function drawOverlay(THREE, label, model = "burger") {
         dots.add(mesh);
     }
 
-    const sign = greeting(THREE, label);
-    sign.position.set(0, model === "burger" ? 0.5 : 0, 0.3);
+    // An uploaded model appears when it has loaded; until then (and if it fails) only the ring and text show.
+    const upload = new THREE.Group();
+    upload.visible = false;
+    stand.add(upload);
+    let mixer = null, loadedAt = null;
+    if (model === "file" && modelUrl && GLTFLoader) {
+        loadModel(THREE, GLTFLoader, modelUrl, upload).then(m => { mixer = m; upload.visible = true; loadedAt = now; }, onModelError);
+    }
+
+    const sign = label ? greeting(THREE, label) : null;
+    sign?.position.set(0, model === "badge" ? 0 : 0.5, 0.3);
 
     const sun = new THREE.DirectionalLight(0xffffff, 3);
     sun.position.set(0.6, 1, 1.2);
 
     const object = new THREE.Group();
-    object.add(new THREE.HemisphereLight(0xffffff, 0x998877, 3.4), sun, ring, dots, stand, sign);
+    object.add(new THREE.HemisphereLight(0xffffff, 0x998877, 3.4), sun, ring, dots, stand);
+    if (sign) object.add(sign);
 
-    let now = 0, born = null, tapped = -Infinity;
     return {
         object,
         appear: () => { born = null; tapped = -Infinity; },
         tap: () => { if (now - tapped > 1600) tapped = now; },
         tick: ms => {
+            const delta = last === null ? 0 : (ms - last) / 1000;
+            last = ms;
             now = ms;
             born ??= ms;
             const age = (ms - born) / 1000;
@@ -83,10 +118,17 @@ export function drawOverlay(THREE, label, model = "burger") {
             burger.rotation.y = ms / 1400 + apart * Math.PI * 2;
             burger.position.y = Math.sin(ms / 600) * 0.012;
 
+            if (upload.visible) {
+                mixer?.update(delta);
+                upload.scale.setScalar(Math.max(0.001, pop((ms - loadedAt) / 700)));
+                upload.rotation.y = ms / 1800 + apart * Math.PI * 2;
+                upload.position.y = Math.sin(ms / 600) * 0.012;
+            }
+
             ring.scale.setScalar(pop(age / 0.6) * (1 + Math.sin(ms / 400) * 0.04));
             dots.scale.setScalar(pop(age / 0.9) * (1 + apart * 0.35));
             dots.rotation.z = ms / 2200;
-            sign.scale.setScalar(Math.max(0.001, pop((age - 1.1) / 0.5)));
+            sign?.scale.setScalar(Math.max(0.001, pop((age - 1.1) / 0.5)));
         }
     };
 }

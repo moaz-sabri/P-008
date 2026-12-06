@@ -60,8 +60,12 @@ HT;
         ksort($files);
 
         $out = 'release/scan-ar-' . gmdate('Ymd-His') . '.zip';
-        @mkdir("$root/release", 0775, true);
-        file_put_contents("$root/$out", self::zip($files));
+        if (!is_dir("$root/release") && !mkdir("$root/release", 0775, true)) {
+            throw new RuntimeException('Cannot create release/');
+        }
+        if (file_put_contents("$root/$out", self::zip($files)) === false) {
+            throw new RuntimeException("Cannot write $out");
+        }
         return $out . ' — ' . count($files) . ' files, ' . number_format(filesize("$root/$out") / 1048576, 1) . ' MB';
     }
 

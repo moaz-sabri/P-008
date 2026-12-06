@@ -1,5 +1,5 @@
 // The scan screen: a start card, and a full-screen camera view with loading, aiming and order layers.
-// The server renders <div id="scan-root" data-target data-mind data-model data-greeting data-order>.
+// The server renders <div id="scan-root" data-target data-mind data-model data-greeting data-model-url data-order>.
 import { t } from "../i18n.js";
 import { startAr } from "../services/ar-service.js";
 import { h } from "../foundation/ui/dom.js";
@@ -7,13 +7,14 @@ import { card } from "../foundation/ui/components.js";
 import { drawOverlay } from "./overlay.js";
 
 const ACTIVE = new Set(["starting", "preparing", "searching", "found"]);
-const orderLink = (href, extra) => h(`a.btn.btn-primary.btn-lg.w-100${extra}`, {
+// With no order link (the owner turned the button off) the buttons are never built.
+const orderLink = (href, extra) => !href ? null : h(`a.btn.btn-primary.btn-lg.w-100${extra}`, {
     href, target: "_blank", rel: "noopener", hidden: true
 }, t("scan.order"));
 
 /** Builds the scan UI inside root; the camera opens by itself. @returns {() => void} a function that releases it */
 export function mountScan(root) {
-    const { target, mind, model, greeting, order } = root.dataset;
+    const { target, mind, model, greeting, modelUrl, order } = root.dataset;
     let session = null;
 
     // The start card: what is shown before, after, and when the camera fails.
@@ -33,7 +34,7 @@ export function mountScan(root) {
         h("button.round-link.scan-close", { type: "button", "aria-label": t("scan.close"), onclick: () => view.close() }, "✕"),
         loader,
         h("div.scan-frame", { "aria-hidden": "true" }),
-        h("div.scan-bottom", {}, status, viewOrder));
+        h("div.scan-bottom", {}, ...[status, viewOrder].filter(Boolean)));
 
     function stop() {
         session?.stop();
@@ -49,25 +50,28 @@ export function mountScan(root) {
             return;
         }
         view.dataset.state = state;
-        status.textContent = t(`scan.${state}`, { n: percent ?? 0 });
+        status.textContent = t(state === "found" && model !== "burger" ? "scan.foundModel" : `scan.${state}`, { n: percent ?? 0 });
         percentText.textContent = state === "preparing" ? `${percent}%` : "";
         loader.style.setProperty("--p", percent ?? 25);
         // Stays after the first recognition, so it can be tapped without holding the camera still.
-        if (state === "found") viewOrder.hidden = cardOrder.hidden = false;
+        if (state === "found" && viewOrder) viewOrder.hidden = cardOrder.hidden = false;
     };
 
     function run() {
         stop();
         session = startAr({
             container: stage, target, mind, onState: show,
-            draw: THREE => drawOverlay(THREE, greeting, model)
+            draw: (THREE, MindAr) => drawOverlay(THREE, greeting, model, {
+                GLTFLoader: MindAr.GLTFLoader, modelUrl,
+                onModelError: error => console.error("The 3D model could not be loaded", error)
+            })
         });
     }
 
     function openView() {
         message.textContent = t("scan.idle");
         open.textContent = t("scan.start");
-        viewOrder.hidden = true;
+        if (viewOrder) viewOrder.hidden = true;
         view.dataset.state = "starting";
         // Opened first: MindAR sizes the video from the visible stage.
         view.showModal();
@@ -81,7 +85,7 @@ export function mountScan(root) {
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    root.replaceChildren(card("", message, open, cardOrder), view);
+    root.replaceChildren(card("", ...[message, open, cardOrder].filter(Boolean)), view);
     // The camera opens by itself; if it cannot, the card shows why and offers a retry.
     openView();
     return () => { document.removeEventListener("visibilitychange", onVisibility); stop(); };

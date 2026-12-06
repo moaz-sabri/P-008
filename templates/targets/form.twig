@@ -1,7 +1,7 @@
 {% extends 'layouts/base.twig' %}
 {% block page %}{{ target ? 'target-edit' : 'target-new' }}{% endblock %}
 {% block body %}
-{% set v = old|length ? old : (target ? {name: target.name, greeting: target.greeting, model: target.model, phone: target.phone, order_text: target.order_text} : {model: 'burger'}) %}
+{% set v = old|length ? old : (target ? {name: target.name, greeting: target.greeting, model: target.model, phone: target.phone, order_text: target.order_text, order_enabled: target.order_enabled} : {model: 'burger', order_enabled: 1}) %}
 <div class="auth-card wide">
   <div class="page-head"><h1>{{ target ? t('targets.edit') : t('targets.new') }}</h1></div>
   <form class="card" id="target-form" method="post" action="{{ target ? url('/targets/' ~ target.id) : url('/targets') }}" enctype="multipart/form-data" novalidate>
@@ -19,17 +19,28 @@
       </label>
       {% endif %}
       <label>{{ t('target.greeting') }}
-        <input class="form-control mt-1 {{ errors.greeting ? 'is-invalid' }}" name="greeting" value="{{ v.greeting }}" maxlength="30" required>
+        <input class="form-control mt-1 {{ errors.greeting ? 'is-invalid' }}" name="greeting" value="{{ v.greeting }}" maxlength="30">
         {% if errors.greeting %}<div class="invalid-feedback">{{ errors.greeting }}</div>{% endif %}
       </label>
       <label>{{ t('target.model') }}
         <select class="form-select mt-1" name="model">
           <option value="burger" {{ v.model == 'burger' ? 'selected' }}>{{ t('target.model.burger') }}</option>
           <option value="badge" {{ v.model == 'badge' ? 'selected' }}>{{ t('target.model.badge') }}</option>
+          <option value="file" {{ v.model == 'file' ? 'selected' }}>{{ t('target.model.file') }}</option>
         </select>
+        {% if errors.model %}<div class="text-danger small mt-1">{{ errors.model }}</div>{% endif %}
       </label>
+      <label>{{ t('target.modelFile') }}
+        <input class="form-control mt-1 {{ errors.model_file ? 'is-invalid' }}" type="file" name="model_file" accept=".glb,model/gltf-binary">
+        <small class="text-body-secondary d-block mt-1">{{ t('target.modelFileHint') }}{% if target and target.model_path %} {{ t('target.modelCurrent') }}{% endif %}</small>
+        <div class="invalid-feedback" data-error="model_file">{{ errors.model_file }}</div>
+      </label>
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="order_enabled" id="order_enabled" value="1" {{ v.order_enabled ? 'checked' }}>
+        <label class="form-check-label" for="order_enabled">{{ t('target.orderEnabled') }}</label>
+      </div>
       <label>{{ t('target.phone') }}
-        <input class="form-control mt-1 {{ errors.phone ? 'is-invalid' }}" name="phone" value="{{ v.phone }}" inputmode="tel" dir="ltr" placeholder="+49 151 0000000" required>
+        <input class="form-control mt-1 {{ errors.phone ? 'is-invalid' }}" name="phone" value="{{ v.phone }}" inputmode="tel" dir="ltr" placeholder="+49 151 0000000">
         {% if errors.phone %}<div class="invalid-feedback">{{ errors.phone }}</div>{% endif %}
       </label>
       <label>{{ t('target.orderText') }}

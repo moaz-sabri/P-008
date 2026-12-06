@@ -6,10 +6,10 @@ require_once __DIR__ . '/support.php';
 use App\Core\Session;
 use App\Models\Target;
 use App\Repositories\TargetRepository;
-use App\Services\{TargetService, ValidationException};
+use App\Services\{TargetFiles, TargetService, ValidationException};
 use App\Support\WhatsApp;
 
-$input = ['name' => 'My menu', 'greeting' => 'Welcome', 'model' => 'burger', 'phone' => '+49 (151) 000-0000', 'order_text' => ''];
+$input = ['name' => 'My menu', 'greeting' => 'Welcome', 'model' => 'burger', 'phone' => '+49 (151) 000-0000', 'order_text' => '', 'order_enabled' => '1'];
 $files = ['image' => ['name' => 'a.png'], 'mind' => ['name' => 'a.mind']];
 
 return [
@@ -65,7 +65,7 @@ return [
         $changed = $service->update((int) $mine->id, (int) $a->id, ['name' => 'New name'] + $input);
         assert_same('New name', $changed->name);
         assert_true($service->delete((int) $mine->id, (int) $a->id));
-        assert_same(['uploads/new.webp', 'uploads/new.mind'], $files_->deleted);
+        assert_same(['uploads/new.webp', 'uploads/new.mind', ''], $files_->deleted);
         assert_same(0, Target::query()->count());
     },
 
@@ -91,5 +91,41 @@ return [
         assert_true(WhatsApp::normalize('1234567') === null);
         assert_true(WhatsApp::normalize('1234567890123456') === null);
         assert_same('https://wa.me/491510?text=a%20%26%20b', WhatsApp::url('+49 151 0', 'a & b'));
+    },
+    'the owner may use a model file, drop the text and hide the order button' => function () use ($input, $files): void {
+        fresh();
+        $fake = new FakeFiles();
+        $service = new TargetService(new TargetRepository(), $fake);
+        $user = makeUser();
+        // "file" needs the upload; without the phone nothing is wrong when the button is off.
+        $t = $service->create((int) $user->id, ['model' => 'file', 'greeting' => '', 'order_enabled' => '', 'phone' => ''] + $input, $files + ['model_file' => ['name' => 'a.glb']]);
+        assert_same('uploads/new.glb', $t->model_path);
+        assert_same('', $t->greeting);
+        assert_same(0, (int) $t->order_enabled);
+        // Switching back to a drawn model forgets (and deletes) the file.
+        $back = $service->update((int) $t->id, (int) $user->id, ['model' => 'burger'] + $input);
+        assert_true($back->model_path === null);
+        assert_same(['uploads/new.glb'], $fake->deleted);
+        // A phone is still required while the button is on.
+        assert_throws(fn () => $service->update((int) $t->id, (int) $user->id, ['phone' => ''] + $input), ValidationException::class);
+        // With the button off the page has no order link, and the order route is gone.
+        $service->update((int) $t->id, (int) $user->id, ['order_enabled' => '', 'phone' => ''] + $input);
+        $page = send(request('GET', '/s/' . $t->slug));
+        assert_true(str_contains($page->body, 'data-order=""'));
+        assert_same(404, send(request('GET', '/s/' . $t->slug . '/order'))->status);
+    },
+
+    'only a real binary glTF is accepted as a model' => function (): void {
+        $path = tempnam(sys_get_temp_dir(), 'glb');
+        $body = str_repeat('x', 8);
+        file_put_contents($path, 'glTF' . pack('VV', 2, 20) . $body);
+        assert_true(TargetFiles::isGlb($path, 20));
+        assert_true(!TargetFiles::isGlb($path, 21), 'declared length must match');
+        file_put_contents($path, 'glTF' . pack('VV', 1, 20) . $body);
+        assert_true(!TargetFiles::isGlb($path, 20), 'version 2 only');
+        file_put_contents($path, '<?php ' . str_repeat('x', 14));
+        assert_true(!TargetFiles::isGlb($path, 20));
+        unlink($path);
+        assert_true(!TargetFiles::isGlb('/nonexistent/file', 20));
     },
 ];

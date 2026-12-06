@@ -29,7 +29,8 @@ export function mountTargetForm(form) {
             status.textContent = t("target.uploading");
             const result = await sendTarget(form.action, body);
             if (result.ok) return void (location.href = result.data.redirect);
-            fail(result.error?.message || t("target.failed"), Boolean(result.error?.fields?.image));
+            const unknown = result.status === 413 ? t("target.tooLarge") : result.status ? t("target.serverError") : "";
+            fail(result.error?.message || unknown || t("target.failed"), Boolean(result.error?.fields?.image));
         } catch (error) {
             console.error(error);
             fail(t("target.failed"), true);

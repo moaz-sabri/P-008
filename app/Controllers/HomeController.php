@@ -18,7 +18,7 @@ final class HomeController
     {
         return Response::view('pages/scan', [
             'scan' => [
-                'target' => asset('demo/target.png'), 'mind' => '', 'model' => 'burger', 'greeting' => t('scan.overlay'),
+                'target' => asset('demo/target.png'), 'mind' => '', 'model' => 'burger', 'model_url' => '', 'greeting' => t('scan.overlay'),
                 'order' => WhatsApp::url((string) config('app.demo.phone'), t('scan.orderText')),
             ],
             'private_link' => false,
@@ -35,7 +35,8 @@ final class HomeController
         return Response::view('pages/scan', [
             'scan' => [
                 'target' => url($target->image_path), 'mind' => url($target->mind_path), 'model' => $target->model, 'greeting' => $target->greeting,
-                'order' => url('/s/' . $target->slug . '/order'),
+                'model_url' => $target->model === 'file' && $target->model_path ? url($target->model_path) : '',
+                'order' => $target->order_enabled ? url('/s/' . $target->slug . '/order') : '',
             ],
             'private_link' => true,
         ])->withHeader('Cache-Control', 'no-store');

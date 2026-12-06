@@ -16,6 +16,8 @@
           <div class="fw-medium text-break" dir="auto">{{ target.name }}</div>
           <small class="text-body-secondary d-block">{{ t('targets.link') }}</small>
           <input class="form-control form-control-sm link-field" type="text" readonly dir="ltr" value="{{ app_url }}{{ url('/s/' ~ target.slug) }}" aria-label="{{ t('targets.link') }}">
+          {% set st = stats[target.id] %}
+          <small class="d-block mt-1" data-stats>{{ t('targets.stats', {scans: st.scans, weekScans: st.week_scans, orders: st.orders, weekOrders: st.week_orders}) }}</small>
           <div class="d-flex flex-wrap gap-2 mt-2">
             <button class="btn btn-sm btn-outline-primary" type="button" data-copy>{{ t('targets.copy') }}</button>
             <a class="btn btn-sm btn-outline-secondary" href="{{ url('/s/' ~ target.slug) }}" target="_blank" rel="noopener">{{ t('targets.open') }}</a>

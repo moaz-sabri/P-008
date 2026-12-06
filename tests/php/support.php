@@ -15,7 +15,7 @@ function fresh(): void
     if (!Database::isSqlite()) { // a real server keeps its data between tests
         $pdo = Database::pdo();
         $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['targets', 'users', 'rate_limits'] as $table) {
+        foreach (['targets', 'users', 'rate_limits', 'target_stats'] as $table) {
             $pdo->exec("TRUNCATE TABLE `$table`");
         }
         $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
@@ -67,6 +67,11 @@ final class FakeFiles extends TargetFiles
     public function mind(array $file): string
     {
         return 'uploads/new.mind';
+    }
+
+    public function model(array $file): string
+    {
+        return 'uploads/new.glb';
     }
 
     public function delete(?string $rel): void

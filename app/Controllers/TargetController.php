@@ -15,7 +15,8 @@ final class TargetController
     public function index(Request $r): Response
     {
         $uid = (int) $r->attributes['user']->id;
-        return Response::view('targets/index', ['targets' => $this->targets->list($uid), 'can_create' => $this->targets->canCreate($uid)]);
+        $list = $this->targets->list($uid);
+        return Response::view('targets/index', ['targets' => $list, 'stats' => $this->targets->stats($list), 'can_create' => $this->targets->canCreate($uid)]);
     }
 
     public function create(Request $r): Response
@@ -48,7 +49,7 @@ final class TargetController
     {
         $target = $this->owned($r, $id);
         try {
-            $this->targets->update((int) $target->id, (int) $target->user_id, $r->post);
+            $this->targets->update((int) $target->id, (int) $target->user_id, $r->post, $r->files);
         } catch (ValidationException $e) {
             return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors)], 422);
         }

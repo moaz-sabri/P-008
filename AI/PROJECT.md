@@ -21,6 +21,10 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 - الحدّ لكل جهاز لكل رابط (جدول `rate_limits`، نافذة ثابتة): فتح 60/ساعة، طلب 5/ساعة؛ الدخول 5 محاولات/15د لكل بريد+جهاز و30 لكل IP. الجهاز = HMAC(IP|User-Agent) بـ`APP_KEY`. القيم في `app/Config/app.php`.
 - خلف نفق/وكيل: `TRUSTED_PROXY=true` ليُقرأ IP الحقيقي (CF-Connecting-IP / X-Real-IP / X-Forwarded-For).
 - النشر: `docker compose exec app-008 php bin/console build` ← `release/scan-ar-<الوقت>.zip` (بلا حزم التطوير ولا `.env` ولا رفعات؛ يحتوي `DEPLOY.txt` و`deploy/nginx.conf`). يلزم وجود `public/assets` مبنياً (حاوية node-008 أو `npm run build`). `npm run package` يعطي النتيجة نفسها بدون PHP.
+- المجسم: `burger` أو `badge` (مرسومان بالكود) أو `file` = `.glb` يرفعه المالك (≤ 8MB، glTF 2 ثنائي، بدون ضغط Draco/meshopt). يُوسَّط ويُصغَّر تلقائياً ويشغّل حركاته إن وُجدت. فشل تحميله يظهر في console ويبقى الحلقة والنص.
+- النص فوق الصورة اختياري (فارغ = بلا نص)، وزر الطلب اختياري (`order_enabled`؛ مُطفأ = لا رابط ولا مسار `/order`، الرقم لا يلزم).
+- الإحصائيات: جدول `target_stats` (فتح الرابط `scans` وضغط الطلب `orders` لكل يوم)، تظهر في لوحة المالك مع آخر 7 أيام. الزيارة المرفوضة بحدّ الجهاز لا تُحسب. فشل العدّ يُسجَّل ولا يكسر الزيارة.
+- الحدود: صورة ≤5MB، `.mind` ≤3MB (الصورة تُصغَّر إلى 1024px قبل الترجمة)، مجسم ≤8MB؛ مجموعها دون `post_max_size` (18M).
 - زر الطلب يمر عبر `/s/{slug}/order` ← 302 إلى wa.me (الرقم لا يظهر في HTML).
 - لا تضع ملفات ثابتة في `public/` باسم مسار تطبيق (`/targets` مثلاً): يتعارض مع الراوت.
 
@@ -30,12 +34,13 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 
 ### ملف MindAR المجمّع
 - `mind-ar@1.2.5` (آخر تعديل على npm: 2024-01-16) + `three@0.160.1` (أحدث نسخة 0.18x لا تتجمّع: `sRGBEncoding`).
-- يصدّر: `MindARThree`، `Compiler`، `THREE`. الحجم 1.9MB (حوالي 512KB gzip).
+- يصدّر: `MindARThree`، `Compiler`، `THREE`، `GLTFLoader` (لمجسمات `.glb` التي يرفعها المالك). الحجم 2.0MB (حوالي 530KB gzip).
 - إعادة البناء (خارج المشروع): `npm i mind-ar@1.2.5 three@0.160.1 esbuild --ignore-scripts && npm rebuild esbuild`، ثم نقطة دخول:
   ```js
   import "mind-ar/dist/mindar-image.prod.js";
   export { MindARThree } from "mind-ar/dist/mindar-image-three.prod.js";
   export * as THREE from "three";
+  export { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
   export const Compiler = window.MINDAR.IMAGE.Compiler;
   ```
   esbuild: `bundle, format=esm, platform=browser, minify` مع plugin يستبدل `util|fs|buffer|path|crypto` بوحدة فارغة.

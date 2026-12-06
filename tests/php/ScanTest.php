@@ -97,4 +97,26 @@ return [
         putenv('TRUSTED_PROXY=false');
         assert_true(Device::id(request('GET', '/', server: ['HTTP_USER_AGENT' => 'Other'])) !== Device::id(request('GET', '/')));
     },
+    'opens and orders are counted per day, and shown on the dashboard' => function (): void {
+        fresh();
+        $user = makeUser();
+        makeTarget($user);
+        for ($i = 0; $i < 3; $i++) {
+            send(request('GET', '/s/abcde23456'));
+        }
+        send(request('GET', '/s/abcde23456/order'));
+        $row = \App\Core\Database::table('target_stats')->first();
+        assert_same(3, (int) $row->scans);
+        assert_same(1, (int) $row->orders);
+        assert_same(date('Y-m-d'), $row->day);
+        signIn($user);
+        $dash = send(request('GET', '/targets'));
+        assert_true(str_contains($dash->body, 'data-stats'));
+        assert_true(str_contains($dash->body, '3'));
+        // A refused (limited) visit is not counted.
+        for ($i = 0; $i < 6; $i++) {
+            send(request('GET', '/s/abcde23456/order'));
+        }
+        assert_same(5, (int) \App\Core\Database::table('target_stats')->value('orders'));
+    },
 ];

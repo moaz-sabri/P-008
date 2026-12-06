@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### Added (stage 2 finish)
+- Own 3D model (.glb) per target, or the drawn burger / ring; the text above the image and the WhatsApp order button are optional.
+- Per-target statistics (opens and order taps, per day, last 7 days) on the owner's dashboard.
+### Fixed
+- The ring-only model logged a three.js error on every start (`add()` with no object).
+- Twig templates are re-checked on every request (`auto_reload`): an update unzipped over an old install no longer serves the old compiled pages.
+- The upload form words 413/5xx answers instead of a generic "image could not be prepared"; a failed file deletion is logged.
 ### Added (deploy)
 - `php bin/console build`: deployment zip in `release/` (production vendor only, DEPLOY.txt, nginx.conf).
 ### Changed
