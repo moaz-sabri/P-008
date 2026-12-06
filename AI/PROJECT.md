@@ -20,6 +20,7 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 - الهدف: يُترجم إلى `.mind` في متصفح المالك ثم يُرفع مع الصورة؛ الزوار يحمّلون `.mind` جاهزاً. رابط الزائر `/s/{slug}`.
 - الحدّ لكل جهاز لكل رابط (جدول `rate_limits`، نافذة ثابتة): فتح 60/ساعة، طلب 5/ساعة؛ الدخول 5 محاولات/15د لكل بريد+جهاز و30 لكل IP. الجهاز = HMAC(IP|User-Agent) بـ`APP_KEY`. القيم في `app/Config/app.php`.
 - خلف نفق/وكيل: `TRUSTED_PROXY=true` ليُقرأ IP الحقيقي (CF-Connecting-IP / X-Real-IP / X-Forwarded-For).
+- النشر: `docker compose exec app-008 php bin/console build` ← `release/scan-ar-<الوقت>.zip` (بلا حزم التطوير ولا `.env` ولا رفعات؛ يحتوي `DEPLOY.txt` و`deploy/nginx.conf`). يلزم وجود `public/assets` مبنياً (حاوية node-008 أو `npm run build`). `npm run package` يعطي النتيجة نفسها بدون PHP.
 - زر الطلب يمر عبر `/s/{slug}/order` ← 302 إلى wa.me (الرقم لا يظهر في HTML).
 - لا تضع ملفات ثابتة في `public/` باسم مسار تطبيق (`/targets` مثلاً): يتعارض مع الراوت.
 

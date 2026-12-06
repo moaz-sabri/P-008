@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Added (deploy)
+- `php bin/console build`: deployment zip in `release/` (production vendor only, DEPLOY.txt, nginx.conf).
 ### Changed
 - Owner-only sign-in: `OWNER_EMAIL` is the only account that can be created or sign in.
 - Tests run against MySQL too (tables are truncated between tests).
