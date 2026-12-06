@@ -6,7 +6,7 @@ import { checkModel, compileTarget, sendTarget } from "../services/target-servic
 const MODEL_MESSAGES = [[/KTX2|basis/i, "target.modelKtx2"]];
 
 export function mountTargetForm(form) {
-    const isNew = Boolean(form.elements.image);
+    const isNew = !form.hasAttribute("data-edit");
     const status = form.querySelector("#target-status");
     const submit = form.querySelector("[type=submit]");
     const imageError = form.querySelector("[data-error=image]");
@@ -53,9 +53,8 @@ export function mountTargetForm(form) {
         clear(modelError);
         status.textContent = "";
         if (!(await modelOk())) return;
-        if (!isNew) return void form.submit(); // editing: the server saves the form as it is
-
         const image = form.elements.image.files[0];
+        if (!isNew && !image) return void form.submit(); // editing without a new image: the server saves the form as it is
         if (!image) return mark(imageError, t("target.image_required"));
         status.textContent = t("target.preparing", { n: 0 });
         try {

@@ -74,11 +74,20 @@ final class TargetService
         } else {
             $data['model_path'] = null;
         }
+        $newFiles = [];
         try {
+            if (($files['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) { // a new image comes with its compiled .mind
+                $data['image_path'] = $newFiles[] = $this->files->image($files['image']);
+                $data['mind_path'] = $newFiles[] = $this->files->mind($files['mind'] ?? []);
+            }
             $this->targets->update($id, $data);
         } catch (\Throwable $e) {
-            $this->files->delete($newModel);
+            array_map($this->files->delete(...), [...$newFiles, $newModel]);
             throw $e;
+        }
+        if ($newFiles !== []) { // the old image and its recognition file are replaced
+            $this->files->delete($target->image_path);
+            $this->files->delete($target->mind_path);
         }
         if ($data['model_path'] !== $target->model_path) {
             $this->files->delete($target->model_path); // replaced or no longer used
@@ -154,8 +163,6 @@ final class TargetService
         }
         return ['name' => $name, 'greeting' => $greeting, 'model' => $model,
             'action_type' => $type, 'action_label' => $label, 'action_data' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            // The old WhatsApp columns are no longer written: the button lives in action_data.
-            'phone' => '', 'order_text' => '', 'order_enabled' => $type === Action::NONE ? 0 : 1,
             'is_public' => $public ? 1 : 0, 'public_title' => $public ? $publicTitle : '', 'public_text' => $public ? $publicText : ''];
     }
 

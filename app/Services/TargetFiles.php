@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Core\{Logger, Uploader, UploadException};
+use App\Core\{Uploader, UploadException};
 
 /** Stores the files of a target under public/uploads: the preview image, the compiled .mind file and an optional .glb model. */
 class TargetFiles
@@ -75,9 +75,6 @@ class TargetFiles
 
     public function delete(?string $rel): void
     {
-        Uploader::delete($rel);
-        if ($rel && is_file(base_path('public/' . $rel))) { // Uploader ignores a failed unlink: say so instead of leaving a silent orphan
-            Logger::warning('Could not delete an uploaded file', ['file' => $rel]);
-        }
+        Uploader::delete($rel); // logs a warning itself when the file cannot be removed
     }
 }

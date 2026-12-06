@@ -20,6 +20,7 @@
           <small class="d-block mt-1" data-stats>{{ t('targets.stats', {scans: st.scans, weekScans: st.week_scans, orders: st.orders, weekOrders: st.week_orders}) }}</small>
           <div class="d-flex flex-wrap gap-2 mt-2">
             <button class="btn btn-sm btn-outline-primary" type="button" data-copy>{{ t('targets.copy') }}</button>
+            <button class="btn btn-sm btn-outline-primary" type="button" data-qr>{{ t('targets.qr') }}</button>
             <a class="btn btn-sm btn-outline-secondary" href="{{ url('/s/' ~ target.slug) }}" target="_blank" rel="noopener">{{ t('targets.open') }}</a>
             <a class="btn btn-sm btn-outline-secondary" href="{{ url('/targets/' ~ target.id ~ '/edit') }}">{{ t('targets.edit') }}</a>
             <form method="post" action="{{ url('/targets/' ~ target.id ~ '/delete') }}" data-confirm="{{ t('targets.confirmDelete') }}">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger" type="submit">{{ t('targets.delete') }}</button></form>

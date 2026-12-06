@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+### Changed (debts)
+- Migration `0005` moves the old WhatsApp columns into `action_data` and drops `phone`, `order_text`, `order_enabled` (run `php bin/console migrate`).
+- A target's image can be replaced from the edit form (same link; old image and recognition file deleted).
+- `php bin/console uploads:clean [--dry-run] [--grace=3600]` removes uploads no target uses.
+- QR code of each link on the dashboard (drawn in the browser, downloadable SVG).
 ### Added (buttons and Explore)
 - The button is a template: WhatsApp, call, website, Google review, map, e-mail, contact card (vCard), Instagram — or none; own button text.
 - Explore page on `/` for targets the owner makes public; the demo moved to `/demo`.

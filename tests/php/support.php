@@ -49,7 +49,7 @@ function makeTarget(User $u, array $extra = []): Target
 {
     return Target::query()->create($extra + [
         'user_id' => $u->id, 'slug' => 'abcde23456', 'name' => 'Menu', 'greeting' => 'Welcome', 'model' => 'burger',
-        'phone' => '491510000000', 'order_text' => 'I want to order & pay', 'image_path' => 'uploads/a.webp', 'mind_path' => 'uploads/a.mind',
+        'action_type' => 'whatsapp', 'action_data' => json_encode(['phone' => '491510000000', 'text' => 'I want to order & pay']), 'image_path' => 'uploads/a.webp', 'mind_path' => 'uploads/a.mind',
         'created_at' => date('Y-m-d H:i:s'),
     ]);
 }

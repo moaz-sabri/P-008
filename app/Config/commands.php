@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Lang;
 use App\Services\{AuthService, ValidationException};
-use App\Support\Packager;
+use App\Support\{Packager, UploadCleaner};
 
 /** Reads a password without echoing it (falls back to a plain line when STDIN is not a terminal). */
 $ask = static function (string $label): string {
@@ -42,6 +42,15 @@ return [
         (new AuthService())->changePassword((string) ($o['email'] ?? ''), (string) ($o['password'] ?? $ask('New password: ')));
         echo "Password changed.\n";
     })],
+    'uploads:clean' => ['Delete uploads no target uses: --dry-run to only list them, --grace=3600 keeps younger files (seconds)', static function (array $o): int {
+        $dry = isset($o['dry-run']);
+        $files = UploadCleaner::run(base_path('public/uploads'), $dry, max(0, (int) ($o['grace'] ?? 3600)));
+        foreach ($files as $file) {
+            echo ($dry ? 'orphan  ' : 'deleted ') . $file . "\n";
+        }
+        echo count($files) . ($dry ? " orphan file(s) found.\n" : " file(s) deleted.\n");
+        return 0;
+    }],
     'build' => ['Pack a deployment zip into release/ (needs vendor/ and the built public/assets)', static function (array $o): int {
         try {
             echo '✓ ' . Packager::build(base_path()) . "\n";

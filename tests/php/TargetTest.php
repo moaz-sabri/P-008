@@ -179,13 +179,45 @@ return [
         assert_same(200, send(request('GET', '/demo'))->status);
     },
 
-    'a target saved before the button became a template still works' => function (): void {
+    'the button comes from action_data and none hides it' => function (): void {
         fresh();
-        $t = makeTarget(makeUser()); // only the old phone / order_text columns are filled
+        $t = makeTarget(makeUser());
         $r = send(request('GET', '/s/abcde23456/go'));
         assert_same('https://wa.me/491510000000?text=I%20want%20to%20order%20%26%20pay', $r->headers['Location']);
         \App\Models\Target::query()->whereKey($t->id)->update(['action_type' => 'none']);
         assert_same(404, send(request('GET', '/s/abcde23456/go'))->status);
+    },
+
+    'a new image replaces the old image and recognition file, the link stays' => function () use ($input): void {
+        fresh();
+        $fake = new FakeFiles();
+        $service = new TargetService(new TargetRepository(), $fake);
+        $user = makeUser();
+        $t = makeTarget($user);
+        $same = $service->update((int) $t->id, (int) $user->id, $input); // no new image: nothing is touched
+        assert_same('uploads/a.webp', $same->image_path);
+        assert_same([], $fake->deleted);
+        $new = $service->update((int) $t->id, (int) $user->id, $input, ['image' => ['name' => 'b.png', 'error' => UPLOAD_ERR_OK], 'mind' => ['name' => 'b.mind', 'error' => UPLOAD_ERR_OK]]);
+        assert_same('uploads/new.webp', $new->image_path);
+        assert_same('uploads/new.mind', $new->mind_path);
+        assert_same($t->slug, $new->slug);
+        assert_same(['uploads/a.webp', 'uploads/a.mind'], $fake->deleted);
+    },
+
+    'uploads:clean removes only old files no target uses' => function (): void {
+        fresh();
+        $dir = sys_get_temp_dir() . '/up' . bin2hex(random_bytes(3));
+        mkdir($dir);
+        foreach (['a.webp', 'a.mind', 'old.webp', 'young.webp', '.gitkeep'] as $f) {
+            file_put_contents("$dir/$f", 'x');
+        }
+        touch("$dir/a.webp", time() - 7200); touch("$dir/a.mind", time() - 7200); touch("$dir/old.webp", time() - 7200); touch("$dir/.gitkeep", time() - 7200);
+        makeTarget(makeUser());
+        assert_same(['uploads/old.webp'], \App\Support\UploadCleaner::run($dir, true));
+        assert_true(is_file("$dir/old.webp"), 'dry run keeps it');
+        assert_same(['uploads/old.webp'], \App\Support\UploadCleaner::run($dir, false));
+        assert_true(!is_file("$dir/old.webp") && is_file("$dir/a.webp") && is_file("$dir/young.webp") && is_file("$dir/.gitkeep"));
+        foreach (scandir($dir) as $f) { is_file("$dir/$f") && unlink("$dir/$f"); } rmdir($dir);
     },
 
     'only a real binary glTF is accepted as a model' => function (): void {

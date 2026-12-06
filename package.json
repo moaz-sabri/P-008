@@ -23,5 +23,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
   }
 }

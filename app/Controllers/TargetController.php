@@ -52,10 +52,13 @@ final class TargetController
         try {
             $this->targets->update((int) $target->id, (int) $target->user_id, $r->post, $r->files);
         } catch (ValidationException $e) {
+            if ($r->wantsJson()) {
+                return Response::error('validation', $this->message($e), 422, ['fields' => array_map('t', $e->errors)]);
+            }
             return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors), 'action_types' => Action::TYPES], 422);
         }
         Session::flash(t('target.saved'));
-        return Response::redirect('/targets');
+        return $r->wantsJson() ? Response::ok(['redirect' => url('/targets')]) : Response::redirect('/targets');
     }
 
     public function delete(Request $r, string $id): Response

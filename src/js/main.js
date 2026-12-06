@@ -5,6 +5,7 @@ import { registerPwa } from "./foundation/pwa.js";
 import { toast } from "./foundation/ui/components.js";
 import { mountScan } from "./ui/scan-page.js";
 import { mountTargetForm } from "./ui/target-form.js";
+import { toggleQr } from "./ui/qr.js";
 
 i18n.setLang(document.documentElement.lang);
 theme.apply();
@@ -16,6 +17,8 @@ if (page === "target-new" || page === "target-edit") mountTargetForm(document.ge
 
 // Copy the link next to the button; confirm before a delete form is sent.
 document.addEventListener("click", async event => {
+    const qr = event.target.closest("[data-qr]");
+    if (qr) return void toggleQr(qr);
     const button = event.target.closest("[data-copy]");
     if (!button) return;
     const field = button.closest(".item").querySelector(".link-field");
