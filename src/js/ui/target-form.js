@@ -46,6 +46,17 @@ export function mountTargetForm(form) {
         }
     }
 
+    /** The server drops the whole request when it is larger than its limit: say so here, with the real numbers. */
+    function fitsServer() {
+        const max = Number(form.dataset.maxUpload) || 0;
+        const files = [form.elements.image.files[0], form.elements.model.value === "file" ? form.elements.model_file.files[0] : null];
+        const size = files.reduce((sum, file) => sum + (file?.size ?? 0), 0) + 400 * 1024; // + the compiled target
+        if (!max || size <= max) return true;
+        const mb = bytes => (bytes / 1048576).toFixed(1);
+        mark(modelError, t("target.serverLimit", { size: mb(size), max: mb(max) }));
+        return false;
+    }
+
     form.addEventListener("submit", async event => {
         event.preventDefault();
         submit.disabled = true;
@@ -53,6 +64,7 @@ export function mountTargetForm(form) {
         clear(modelError);
         status.textContent = "";
         if (!(await modelOk())) return;
+        if (!fitsServer()) return;
         const image = form.elements.image.files[0];
         if (!isNew && !image) return void form.submit(); // editing without a new image: the server saves the form as it is
         if (!image) return mark(imageError, t("target.image_required"));

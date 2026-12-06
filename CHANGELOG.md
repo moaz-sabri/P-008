@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 ### Fixed
+- Uploaded models are lit more gently (pale or dark materials were washed out); tested with a gear and a character model.
+- The 3D ring and dots around the target are gone (text and model only).
+- The form checks the files against the server's real upload limit before sending and says the numbers; verified with a 6.6 MB model.
 - Only the chosen button template shows its fields (Bootstrap `d-grid` overrode `hidden`).
 - The AR bundle is requested with the build version, so a browser never mixes a new page with an old cached `mindar.js` (`RoomEnvironment is not a constructor`).
 
@@ -20,6 +23,9 @@
 - Own 3D model (.glb) per target, or the drawn burger / ring; the text above the image and the WhatsApp order button are optional.
 - Per-target statistics (opens and order taps, per day, last 7 days) on the owner's dashboard.
 ### Fixed
+- Uploaded models are lit more gently (pale or dark materials were washed out); tested with a gear and a character model.
+- The 3D ring and dots around the target are gone (text and model only).
+- The form checks the files against the server's real upload limit before sending and says the numbers; verified with a 6.6 MB model.
 - The ring-only model logged a three.js error on every start (`add()` with no object).
 - Twig templates are re-checked on every request (`auto_reload`): an update unzipped over an old install no longer serves the old compiled pages.
 - The upload form words 413/5xx answers instead of a generic "image could not be prepared"; a failed file deletion is logged.
@@ -33,6 +39,9 @@
 - Private targets: image compiled in the owner's browser, stored per account, public link `/s/{slug}`, 3D model choice, WhatsApp order via redirect.
 - Per-device per-link limits on scan opens and order taps.
 ### Fixed
+- Uploaded models are lit more gently (pale or dark materials were washed out); tested with a gear and a character model.
+- The 3D ring and dots around the target are gone (text and model only).
+- The form checks the files against the server's real upload limit before sending and says the numbers; verified with a 6.6 MB model.
 - Demo image moved to `public/demo/` (a `public/targets/` folder shadowed the `/targets` route).
 
 ## [0.1.0] — 2026-12-06

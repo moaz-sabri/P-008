@@ -5,7 +5,7 @@ namespace App\Controllers;
 
 use App\Core\{HttpException, Request, Response, Session};
 use App\Services\{TargetService, ValidationException};
-use App\Support\Action;
+use App\Support\{Action, UploadLimits};
 
 final class TargetController
 {
@@ -26,7 +26,7 @@ final class TargetController
             Session::flash(t('target.limit_reached'), 'danger');
             return Response::redirect('/targets');
         }
-        return Response::view('targets/form', ['target' => null, 'old' => [], 'errors' => [], 'action_types' => Action::TYPES]);
+        return Response::view('targets/form', ['target' => null, 'old' => [], 'errors' => [], 'action_types' => Action::TYPES, 'max_upload' => UploadLimits::bytes()]);
     }
 
     /** Called by fetch() from the form (it adds the compiled target as `mind`): answers JSON. */
@@ -43,7 +43,7 @@ final class TargetController
 
     public function edit(Request $r, string $id): Response
     {
-        return Response::view('targets/form', ['target' => $this->owned($r, $id), 'old' => [], 'errors' => [], 'action_types' => Action::TYPES]);
+        return Response::view('targets/form', ['target' => $this->owned($r, $id), 'old' => [], 'errors' => [], 'action_types' => Action::TYPES, 'max_upload' => UploadLimits::bytes()]);
     }
 
     public function update(Request $r, string $id): Response
@@ -55,7 +55,7 @@ final class TargetController
             if ($r->wantsJson()) {
                 return Response::error('validation', $this->message($e), 422, ['fields' => array_map('t', $e->errors)]);
             }
-            return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors), 'action_types' => Action::TYPES], 422);
+            return Response::view('targets/form', ['target' => $target, 'old' => $r->post, 'errors' => array_map('t', $e->errors), 'action_types' => Action::TYPES, 'max_upload' => UploadLimits::bytes()], 422);
         }
         Session::flash(t('target.saved'));
         return $r->wantsJson() ? Response::ok(['redirect' => url('/targets')]) : Response::redirect('/targets');

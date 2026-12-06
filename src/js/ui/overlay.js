@@ -1,4 +1,4 @@
-// The content shown above the target: a burger that assembles itself, a ring and a greeting.
+// The content shown above the target: a burger that assembles itself and a greeting.
 import { bounce, clamp01, pop, pulse } from "../domain/animation.js";
 import { burgerLayers } from "./burger.js";
 
@@ -34,7 +34,7 @@ const MODEL_SIZE = 0.42; // the longest side of an uploaded model, in the target
 async function loadModel(THREE, loader, url, holder) {
     const gltf = await loader.loadAsync(url);
     // The soft room is dim for fully metallic surfaces: lift what they reflect.
-    gltf.scene.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 3; });
+    gltf.scene.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1; });
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = box.getSize(new THREE.Vector3());
     const scale = MODEL_SIZE / (Math.max(size.x, size.y, size.z) || 1);
@@ -69,18 +69,7 @@ export function drawOverlay(THREE, label, model = "burger", { loader, modelUrl, 
     stand.position.set(0, -0.14, 0.18);
     stand.add(burger);
 
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.006, 8, 96),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
-    const dots = new THREE.Group();
-    const dot = new THREE.SphereGeometry(0.014, 10, 8);
-    for (let i = 0; i < 10; i++) {
-        const mesh = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-        const angle = (i / 10) * Math.PI * 2;
-        mesh.position.set(Math.cos(angle) * 0.42, Math.sin(angle) * 0.42, 0.02 + (i % 3) * 0.04);
-        dots.add(mesh);
-    }
-
-    // An uploaded model appears when it has loaded; until then (and if it fails) only the ring and text show.
+    // An uploaded model appears when it has loaded; until then (and if it fails) only the text shows.
     const upload = new THREE.Group();
     upload.visible = false;
     stand.add(upload);
@@ -92,11 +81,11 @@ export function drawOverlay(THREE, label, model = "burger", { loader, modelUrl, 
     const sign = label ? greeting(THREE, label) : null;
     sign?.position.set(0, model === "badge" ? 0 : 0.5, 0.3);
 
-    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    const sun = new THREE.DirectionalLight(0xffffff, model === "file" ? 1.6 : 3);
     sun.position.set(0.6, 1, 1.2);
 
     const object = new THREE.Group();
-    object.add(new THREE.HemisphereLight(0xffffff, 0x998877, 3.4), sun, ring, dots, stand);
+    object.add(new THREE.HemisphereLight(0xffffff, 0x998877, model === "file" ? 1.2 : 3.4), sun, stand);
     if (sign) object.add(sign);
 
     return {
@@ -129,9 +118,6 @@ export function drawOverlay(THREE, label, model = "burger", { loader, modelUrl, 
                 upload.position.y = Math.sin(ms / 600) * 0.012;
             }
 
-            ring.scale.setScalar(pop(age / 0.6) * (1 + Math.sin(ms / 400) * 0.04));
-            dots.scale.setScalar(pop(age / 0.9) * (1 + apart * 0.35));
-            dots.rotation.z = ms / 2200;
             sign?.scale.setScalar(Math.max(0.001, pop((age - 1.1) / 0.5)));
         }
     };

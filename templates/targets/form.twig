@@ -15,7 +15,7 @@
 {% set picked = v.action_type ?? 'whatsapp' %}
 <div class="auth-card wide">
   <div class="page-head"><h1>{{ target ? t('targets.edit') : t('targets.new') }}</h1></div>
-  <form class="card" id="target-form"{% if target %} data-edit{% endif %} method="post" action="{{ target ? url('/targets/' ~ target.id) : url('/targets') }}" enctype="multipart/form-data" novalidate>
+  <form class="card" id="target-form"{% if target %} data-edit{% endif %} method="post" action="{{ target ? url('/targets/' ~ target.id) : url('/targets') }}" enctype="multipart/form-data" data-max-upload="{{ max_upload }}" novalidate>
     <div class="card-body d-grid gap-3">
       {{ csrf_field() }}
       <label>{{ t('target.name') }}
