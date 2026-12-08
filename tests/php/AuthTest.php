@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/support.php';
 
-use App\Core\Session;
+use App\Core\{Request, Session};
 use App\Repositories\UserRepository;
 use App\Services\{AuthException, AuthService, PlanLimits};
 
@@ -15,7 +15,7 @@ return [
         $page = send(request('GET', '/login'));
         assert_same(200, $page->status);
         assert_true(!str_contains($page->body, 'type="password"'));
-        assert_same(404, send(request('POST', '/login'))->status, 'the old password form is gone');
+        assert_same(405, send(request('POST', '/login'))->status, 'the old password form is gone');
     },
 
     'a return from TAM without the matching state is refused' => function (): void {
@@ -35,7 +35,7 @@ return [
         } catch (AuthException $e) {
             assert_same('state', $e->reason);
         }
-        $r = send(request('GET', '/auth/callback?code=x&state=y'));
+        $r = send(new Request('GET', '/auth/callback', ['code' => 'x', 'state' => 'y'], [], [], ['REMOTE_ADDR' => '203.0.113.7'], []));
         assert_same('/login', $r->headers['Location']);
         assert_true(!isset($_SESSION['user_id']));
     },

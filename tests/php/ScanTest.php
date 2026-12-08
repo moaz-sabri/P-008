@@ -89,12 +89,12 @@ return [
         $b = request('GET', '/', server: ['HTTP_CF_CONNECTING_IP' => '198.51.100.10']);
         assert_same(Device::id($a), Device::id($b), 'headers are ignored by default');
         assert_same('203.0.113.7', Device::ip($a));
-        putenv('TRUSTED_PROXY=true');
+        setEnv('TRUSTED_PROXY', 'true');
         assert_same('198.51.100.9', Device::ip($a));
         assert_true(Device::id($a) !== Device::id($b));
         $spoof = request('GET', '/', server: ['HTTP_X_FORWARDED_FOR' => 'not-an-ip, 1.2.3.4']);
         assert_same('203.0.113.7', Device::ip($spoof), 'garbage falls back to the address');
-        putenv('TRUSTED_PROXY=false');
+        setEnv('TRUSTED_PROXY', 'false');
         assert_true(Device::id(request('GET', '/', server: ['HTTP_USER_AGENT' => 'Other'])) !== Device::id(request('GET', '/')));
     },
     'opens and orders are counted per day, and shown on the dashboard' => function (): void {

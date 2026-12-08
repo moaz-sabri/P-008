@@ -22,7 +22,14 @@ function fresh(): void
         $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     }
     $_SESSION = [];
-    putenv('TRUSTED_PROXY=false');
+    setEnv('TRUSTED_PROXY', 'false');
+}
+
+/** env() reads $_ENV (filled from .env) before getenv(), so a test must set both. */
+function setEnv(string $key, string $value): void
+{
+    putenv("$key=$value");
+    $_ENV[$key] = $value;
 }
 
 function request(string $method, string $path, array $post = [], array $server = [], array $files = []): Request
