@@ -41,7 +41,7 @@ function makeUser(string $tamUid = 'cust-owner', string $plan = 'user'): User
     $users = new UserRepository();
     $user = $users->createFromTam($tamUid, 'Owner', $plan);
     $users->saveTamSession((int) $user->id, 'test-refresh');
-    return (User) $users->find((int) $user->id);
+    return $users->find((int) $user->id) ?? throw new RuntimeException('test user missing');
 }
 
 function signIn(User $u): void

@@ -58,7 +58,7 @@ final class AuthService
             ?? $this->users->createFromTam($tamUid, (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? 'user'));
         $this->users->saveTamSession((int) $user->id, (string) $tokens['refresh_token'], (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? ''));
 
-        return (User) $this->users->find((int) $user->id);
+        return $this->users->find((int) $user->id) ?? throw new AuthException('failed');
     }
 
     /** The signed-in user, renewing the TAM session when due; null = signed out. */
