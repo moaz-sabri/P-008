@@ -2,14 +2,17 @@
 {% block body %}
 <div class="auth-card">
   <div class="page-head"><h1>{{ t('login.title') }}</h1></div>
-  <form class="card" method="post" action="{{ url('/login') }}" autocomplete="on">
+  <div class="card">
     <div class="card-body d-grid gap-3">
-      {{ csrf_field() }}
-      <label>{{ t('login.email') }}<input class="form-control mt-1" type="email" name="email" required autocomplete="username" dir="ltr" autofocus></label>
-      <label>{{ t('login.password') }}<input class="form-control mt-1" type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
-      <button class="btn btn-primary" type="submit">{{ t('login.submit') }}</button>
-      <p class="small text-body-secondary mb-0">{{ t('login.note') }}</p>
+      {% if accounts_enabled %}
+        <p class="mb-0">{{ t('login.one_account') }}</p>
+        {# A plain link: the sign-in happens on the TAM page, never on this site. #}
+        <a class="btn btn-primary" href="{{ url('/auth/login') }}">{{ t('login.with_tam') }}</a>
+        <p class="small text-body-secondary mb-0">{{ t('login.note') }}</p>
+      {% else %}
+        <p class="mb-0">{{ t('login.unavailable') }}</p>
+      {% endif %}
     </div>
-  </form>
+  </div>
 </div>
 {% endblock %}

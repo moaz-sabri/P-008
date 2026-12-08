@@ -9,7 +9,7 @@
   "features": [
     "تتبع صورة بالكاميرا",
     "مجسم ثلاثي الأبعاد وزر طلب عبر واتساب",
-    "حساب بدخول فقط وهدف خاص برابط عام",
+    "دخول عبر حساب TAM وأهداف خاصة برابط عام حسب الخطة",
     "حدّ لطلبات الجهاز الواحد على الرابط"
   ],
   "addons": [
@@ -35,7 +35,8 @@
       "/s/",
       "/login",
       "/logout",
-      "/targets"
+      "/targets",
+      "/auth/"
     ]
   },
   "permissions": [
@@ -44,5 +45,8 @@
   "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "docker": {
     "redis": false
-  }
+  },
+  "gitignore": [
+    "/private/"
+  ]
 }

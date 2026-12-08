@@ -13,11 +13,8 @@ return [
     ],
     // [attempts, window in seconds]
     'limits' => [
-        'login' => [5, 900],        // failed sign-ins per email + device
-        'login_ip' => [30, 900],    // failed sign-ins per device, any email
         'scan' => [60, 3600],       // opens of one link by one device
         'order' => [5, 3600],       // order taps on one link by one device
     ],
-    'max_targets' => 5,
     'demo' => ['phone' => '10000000000'], // placeholder WhatsApp number of the demo page
 ];

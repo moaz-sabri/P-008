@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 use App\Core\{App, Database, Migrator, Request, Response, Session};
 use App\Models\{Target, User};
-use App\Services\{AuthService, TargetFiles};
+use App\Repositories\UserRepository;
+use App\Services\TargetFiles;
 
 /** A clean database and session for one test. */
 function fresh(): void
@@ -22,7 +23,6 @@ function fresh(): void
     }
     $_SESSION = [];
     putenv('TRUSTED_PROXY=false');
-    putenv('OWNER_EMAIL'); // the tests make several accounts
 }
 
 function request(string $method, string $path, array $post = [], array $server = [], array $files = []): Request
@@ -35,9 +35,13 @@ function send(Request $r): Response
     return App::handle(require base_path('app/routes.php'), $r);
 }
 
-function makeUser(string $email = 'owner@example.com'): User
+/** A TAM account with a fresh TAM session (no renewal is due, so no call to TAM is made). */
+function makeUser(string $tamUid = 'cust-owner', string $plan = 'user'): User
 {
-    return (new AuthService())->createUser($email, 'a-long-password');
+    $users = new UserRepository();
+    $user = $users->createFromTam($tamUid, 'Owner', $plan);
+    $users->saveTamSession((int) $user->id, 'test-refresh');
+    return (User) $users->find((int) $user->id);
 }
 
 function signIn(User $u): void

@@ -3,54 +3,118 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\{Logger, Session};
 use App\Models\User;
 use App\Repositories\UserRepository;
+use TamConnect\{TamClient, TamException};
 
-/** Sign-in only, owner only: there is no registration. The owner account is created with `php bin/console user:create` (OWNER_EMAIL in .env). */
+/**
+ * Sign-in through TAM only: TAM owns accounts, passwords and plans. This project keeps the
+ * TAM id, name, plan key and the TAM refresh token; the signed-in user lives in the PHP session.
+ * Every TAM_CHECK seconds the TAM session is renewed; TAM rejected it → the session ends,
+ * TAM unreachable → keep working.
+ */
 final class AuthService
 {
-    public const MIN_PASSWORD = 10;
-    private const MAX_PASSWORD_BYTES = 72; // bcrypt ignores the rest
-    private static ?string $dummy = null;
+    private const TAM_CHECK = 900;
+    private const STATE_KEY = 'tam_state';
 
-    public function __construct(
-        private readonly UserRepository $users = new UserRepository(),
-        private readonly RateLimiter $limiter = new RateLimiter(),
-    ) {
+    public function __construct(private readonly UserRepository $users = new UserRepository())
+    {
     }
 
     /** @throws AuthException */
-    public function login(string $email, string $password, string $device): User
+    public function loginUrl(): string
     {
-        $email = mb_strtolower(trim($email));
-        [$maxEmail, $window] = (array) config('app.limits.login');
-        [$maxDevice] = (array) config('app.limits.login_ip');
-        $byEmail = 'login:' . sha1($email . '|' . $device);
-        $byDevice = 'login-device:' . $device;
-
-        if ($this->limiter->tooMany($byEmail, $maxEmail) || $this->limiter->tooMany($byDevice, $maxDevice)) {
-            throw new AuthException('throttled');
-        }
-        $owner = self::owner();
-        $user = ($owner === '' || $email === $owner) ? $this->users->findByEmail($email) : null;
-        // Always verify against some hash, so a missing account takes as long as a wrong password.
-        $valid = password_verify($password, $user?->password_hash ?? self::dummyHash());
-        if ($user === null || !$valid) {
-            $this->limiter->fail($byEmail, $window);
-            $this->limiter->fail($byDevice, $window);
-            throw new AuthException('invalid');
-        }
-        $this->limiter->clear($byEmail);
-        if (password_needs_rehash($user->password_hash, PASSWORD_DEFAULT)) {
-            $this->users->setPassword((int) $user->id, password_hash($password, PASSWORD_DEFAULT));
-        }
-        return $user;
+        $state = bin2hex(random_bytes(16));
+        Session::put(self::STATE_KEY, $state);
+        return self::tam()->authorizeUrl($state);
     }
 
-    /** The only email allowed to exist and sign in; empty means no restriction (tests). */
-    private static function owner(): string
+    /** Back from TAM with ?code&state: exchange the code server-to-server. @throws AuthException */
+    public function completeLogin(string $code, string $state): User
     {
-        return mb_strtolower(trim((string) env('OWNER_EMAIL', '')));
+        $expected = (string) Session::get(self::STATE_KEY, '');
+        Session::forget(self::STATE_KEY);
+        if ($code === '' || $expected === '' || !hash_equals($expected, $state)) {
+            throw new AuthException('state');
+        }
+
+        try {
+            $tokens = self::tam()->exchangeCode($code);
+        } catch (TamException $e) {
+            Logger::error('TAM code exchange failed: ' . $e->errorCode . ' — ' . $e->getMessage());
+            throw new AuthException($e->errorCode === 'unreachable' ? 'unavailable' : 'failed');
+        }
+
+        $tam = (array) ($tokens['user'] ?? []);
+        $tamUid = (string) ($tam['uid'] ?? '');
+        if ($tamUid === '' || empty($tokens['refresh_token'])) {
+            Logger::error('TAM token response incomplete: ' . implode(',', array_keys($tokens)));
+            throw new AuthException('failed');
+        }
+
+        $user = $this->users->findByTamUid($tamUid)
+            ?? $this->users->createFromTam($tamUid, (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? 'user'));
+        $this->users->saveTamSession((int) $user->id, (string) $tokens['refresh_token'], (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? ''));
+
+        return (User) $this->users->find((int) $user->id);
+    }
+
+    /** The signed-in user, renewing the TAM session when due; null = signed out. */
+    public function current(int $id): ?User
+    {
+        $user = $id > 0 ? $this->users->find($id) : null;
+        if ($user === null) {
+            return null;
+        }
+        $session = $this->users->tamSession($id);
+        if ($session['refresh'] === null) {
+            return null;
+        }
+        if (time() - $session['checked_at'] < self::TAM_CHECK || !self::enabled()
+            || !$this->users->claimRenewal($id, $session['checked_at'])) {
+            return $user;
+        }
+        try {
+            $tokens = self::tam()->refresh($session['refresh']);
+        } catch (TamException $e) {
+            if ($e->isRejected()) {
+                $this->users->saveTamSession($id, null);
+                return null;
+            }
+            Logger::error('TAM refresh failed: ' . $e->errorCode . ' — ' . $e->getMessage());
+            return $user;
+        }
+        $tam = (array) ($tokens['user'] ?? []);
+        $this->users->saveTamSession($id, (string) ($tokens['refresh_token'] ?? ''), (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? ''));
+        return $this->users->find($id);
+    }
+
+    /** Live check with TAM before a sensitive operation. @throws AuthException */
+    public function requireLiveSession(User $user): void
+    {
+        $refresh = $this->users->tamSession((int) $user->id)['refresh'];
+        try {
+            $result = $refresh ? self::tam()->verify($refresh) : ['active' => false];
+        } catch (TamException) {
+            throw new AuthException('unavailable');
+        }
+        if (empty($result['active'])) {
+            $this->users->saveTamSession((int) $user->id, null);
+            throw new AuthException('expired');
+        }
+    }
+
+    public function logout(?User $user): void
+    {
+        if ($user !== null) {
+            $refresh = $this->users->tamSession((int) $user->id)['refresh'];
+            if ($refresh && self::enabled()) {
+                self::tam()->revoke($refresh);
+            }
+            $this->users->saveTamSession((int) $user->id, null);
+        }
     }
 
     public function find(int $id): ?User
@@ -58,48 +122,16 @@ final class AuthService
         return $this->users->find($id);
     }
 
-    /** @throws ValidationException */
-    public function createUser(string $email, string $password): User
+    /** The private TAM client is installed and configured. */
+    public static function enabled(): bool
     {
-        $email = mb_strtolower(trim($email));
-        $errors = $this->checkPassword($password);
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) {
-            $errors['email'] = 'auth.email_invalid';
-        } elseif (($owner = self::owner()) !== '' && $email !== $owner) {
-            $errors['email'] = 'auth.not_owner';
-        } elseif ($this->users->findByEmail($email) !== null) {
-            $errors['email'] = 'auth.email_taken';
-        }
-        if ($errors) {
-            throw new ValidationException($errors);
-        }
-        return $this->users->create($email, password_hash($password, PASSWORD_DEFAULT));
+        return class_exists(TamClient::class) && TamClient::fromEnv('env') !== null;
     }
 
-    /** @throws ValidationException */
-    public function changePassword(string $email, string $password): void
+    /** @throws AuthException */
+    private static function tam(): TamClient
     {
-        $user = $this->users->findByEmail(mb_strtolower(trim($email)));
-        if ($user === null) {
-            throw new ValidationException(['email' => 'auth.email_unknown']);
-        }
-        if ($errors = $this->checkPassword($password)) {
-            throw new ValidationException($errors);
-        }
-        $this->users->setPassword((int) $user->id, password_hash($password, PASSWORD_DEFAULT));
-    }
-
-    /** @return array<string,string> */
-    private function checkPassword(string $password): array
-    {
-        if (mb_strlen($password) < self::MIN_PASSWORD) {
-            return ['password' => 'auth.password_short'];
-        }
-        return strlen($password) > self::MAX_PASSWORD_BYTES ? ['password' => 'auth.password_long'] : [];
-    }
-
-    private static function dummyHash(): string
-    {
-        return self::$dummy ??= password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
+        $client = class_exists(TamClient::class) ? TamClient::fromEnv('env') : null;
+        return $client ?? throw new AuthException('unavailable');
     }
 }

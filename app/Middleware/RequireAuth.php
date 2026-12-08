@@ -12,7 +12,7 @@ final class RequireAuth
     public function __invoke(Request $r, callable $next): Response
     {
         $id = (int) Session::get('user_id', 0);
-        $user = $id > 0 ? (new AuthService())->find($id) : null;
+        $user = (new AuthService())->current($id); // renews the TAM session when due
         if ($user === null) {
             Session::forget('user_id');
             return Response::redirect('/login');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\{HttpException, Request, Response, Session};
-use App\Services\{TargetService, ValidationException};
+use App\Services\{AuthException, AuthService, TargetService, ValidationException};
 use App\Support\{Action, UploadLimits};
 
 final class TargetController
@@ -64,6 +64,13 @@ final class TargetController
     public function delete(Request $r, string $id): Response
     {
         $target = $this->owned($r, $id);
+        // Deleting is final: confirm with TAM that this session is still valid right now.
+        try {
+            (new AuthService())->requireLiveSession($r->attributes['user']);
+        } catch (AuthException $e) {
+            Session::flash(t('login.' . $e->reason), 'danger');
+            return Response::redirect($e->reason === 'expired' ? '/login' : '/targets');
+        }
         $this->targets->delete((int) $target->id, (int) $target->user_id);
         Session::flash(t('target.deleted'));
         return Response::redirect('/targets');

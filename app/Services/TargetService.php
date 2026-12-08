@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Target;
-use App\Repositories\{StatsRepository, TargetRepository};
+use App\Repositories\{StatsRepository, TargetRepository, UserRepository};
 use App\Support\Action;
 
 final class TargetService
@@ -27,7 +27,9 @@ final class TargetService
 
     public function canCreate(int $userId): bool
     {
-        return $this->targets->countForUser($userId) < (int) config('app.max_targets', 5);
+        $plan = (string) ((new UserRepository())->find($userId)?->plan ?? 'user');
+        $limit = PlanLimits::limit($plan, 'targets');
+        return $limit === null || $this->targets->countForUser($userId) < $limit;
     }
 
     public function find(int $id, int $userId): ?Target

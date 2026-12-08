@@ -16,9 +16,10 @@ return static function (Router $r): void {
     $r->get('/demo', [HomeController::class, 'demo']);
     $r->get('/api/health', [HomeController::class, 'health']);
 
-    // Sign-in only (accounts are created with `php bin/console user:create`).
+    // Accounts live in TAM: /auth/login sends the browser there, /auth/callback brings it back.
     $r->get('/login', [AuthController::class, 'form']);
-    $r->post('/login', [AuthController::class, 'login'], [VerifyCsrf::class]);
+    $r->get('/auth/login', [AuthController::class, 'start']);
+    $r->get('/auth/callback', [AuthController::class, 'callback']);
     $r->post('/logout', [AuthController::class, 'logout'], [VerifyCsrf::class]);
 
     // The signed-in account.
