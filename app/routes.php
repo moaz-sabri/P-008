@@ -16,7 +16,7 @@ return static function (Router $r): void {
     $r->get('/demo', [HomeController::class, 'demo']);
     $r->get('/api/health', [HomeController::class, 'health']);
 
-    // Accounts live in TAM: /auth/login sends the browser there, /auth/callback brings it back.
+    // Accounts live in MS: /auth/login sends the browser there, /auth/callback brings it back.
     $r->get('/login', [AuthController::class, 'form']);
     $r->get('/auth/login', [AuthController::class, 'start']);
     $r->get('/auth/callback', [AuthController::class, 'callback']);

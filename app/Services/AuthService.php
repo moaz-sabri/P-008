@@ -6,18 +6,18 @@ namespace App\Services;
 use App\Core\{Logger, Session};
 use App\Models\User;
 use App\Repositories\UserRepository;
-use TamConnect\{TamClient, TamException};
+use MsConnect\{MsClient, MsException};
 
 /**
- * Sign-in through TAM only: TAM owns accounts, passwords and plans. This project keeps the
- * TAM id, name, plan key and the TAM refresh token; the signed-in user lives in the PHP session.
- * Every TAM_CHECK seconds the TAM session is renewed; TAM rejected it → the session ends,
- * TAM unreachable → keep working.
+ * Sign-in through MS only: MS owns accounts, passwords and plans. This project keeps the
+ * MS id, name, plan key and the MS refresh token; the signed-in user lives in the PHP session.
+ * Every MS_CHECK seconds the MS session is renewed; MS rejected it → the session ends,
+ * MS unreachable → keep working.
  */
 final class AuthService
 {
-    private const TAM_CHECK = 900;
-    private const STATE_KEY = 'tam_state';
+    private const MS_CHECK = 900;
+    private const STATE_KEY = 'ms_state';
 
     public function __construct(private readonly UserRepository $users = new UserRepository())
     {
@@ -28,10 +28,10 @@ final class AuthService
     {
         $state = bin2hex(random_bytes(16));
         Session::put(self::STATE_KEY, $state);
-        return self::tam()->authorizeUrl($state);
+        return self::ms()->authorizeUrl($state);
     }
 
-    /** Back from TAM with ?code&state: exchange the code server-to-server. @throws AuthException */
+    /** Back from MS with ?code&state: exchange the code server-to-server. @throws AuthException */
     public function completeLogin(string $code, string $state): User
     {
         $expected = (string) Session::get(self::STATE_KEY, '');
@@ -41,67 +41,67 @@ final class AuthService
         }
 
         try {
-            $tokens = self::tam()->exchangeCode($code);
-        } catch (TamException $e) {
-            Logger::error('TAM code exchange failed: ' . $e->errorCode . ' — ' . $e->getMessage());
+            $tokens = self::ms()->exchangeCode($code);
+        } catch (MsException $e) {
+            Logger::error('MS code exchange failed: ' . $e->errorCode . ' — ' . $e->getMessage());
             throw new AuthException($e->errorCode === 'unreachable' ? 'unavailable' : 'failed');
         }
 
-        $tam = (array) ($tokens['user'] ?? []);
-        $tamUid = (string) ($tam['uid'] ?? '');
-        if ($tamUid === '' || empty($tokens['refresh_token'])) {
-            Logger::error('TAM token response incomplete: ' . implode(',', array_keys($tokens)));
+        $ms = (array) ($tokens['user'] ?? []);
+        $msUid = (string) ($ms['uid'] ?? '');
+        if ($msUid === '' || empty($tokens['refresh_token'])) {
+            Logger::error('MS token response incomplete: ' . implode(',', array_keys($tokens)));
             throw new AuthException('failed');
         }
 
-        $user = $this->users->findByTamUid($tamUid)
-            ?? $this->users->createFromTam($tamUid, (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? 'user'));
-        $this->users->saveTamSession((int) $user->id, (string) $tokens['refresh_token'], (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? ''));
+        $user = $this->users->findByMsUid($msUid)
+            ?? $this->users->createFromMs($msUid, (string) ($ms['name'] ?? ''), (string) ($ms['plan'] ?? 'user'));
+        $this->users->saveMsSession((int) $user->id, (string) $tokens['refresh_token'], (string) ($ms['name'] ?? ''), (string) ($ms['plan'] ?? ''));
 
         return $this->users->find((int) $user->id) ?? throw new AuthException('failed');
     }
 
-    /** The signed-in user, renewing the TAM session when due; null = signed out. */
+    /** The signed-in user, renewing the MS session when due; null = signed out. */
     public function current(int $id): ?User
     {
         $user = $id > 0 ? $this->users->find($id) : null;
         if ($user === null) {
             return null;
         }
-        $session = $this->users->tamSession($id);
+        $session = $this->users->msSession($id);
         if ($session['refresh'] === null) {
             return null;
         }
-        if (time() - $session['checked_at'] < self::TAM_CHECK || !self::enabled()
+        if (time() - $session['checked_at'] < self::MS_CHECK || !self::enabled()
             || !$this->users->claimRenewal($id, $session['checked_at'])) {
             return $user;
         }
         try {
-            $tokens = self::tam()->refresh($session['refresh']);
-        } catch (TamException $e) {
+            $tokens = self::ms()->refresh($session['refresh']);
+        } catch (MsException $e) {
             if ($e->isRejected()) {
-                $this->users->saveTamSession($id, null);
+                $this->users->saveMsSession($id, null);
                 return null;
             }
-            Logger::error('TAM refresh failed: ' . $e->errorCode . ' — ' . $e->getMessage());
+            Logger::error('MS refresh failed: ' . $e->errorCode . ' — ' . $e->getMessage());
             return $user;
         }
-        $tam = (array) ($tokens['user'] ?? []);
-        $this->users->saveTamSession($id, (string) ($tokens['refresh_token'] ?? ''), (string) ($tam['name'] ?? ''), (string) ($tam['plan'] ?? ''));
+        $ms = (array) ($tokens['user'] ?? []);
+        $this->users->saveMsSession($id, (string) ($tokens['refresh_token'] ?? ''), (string) ($ms['name'] ?? ''), (string) ($ms['plan'] ?? ''));
         return $this->users->find($id);
     }
 
-    /** Live check with TAM before a sensitive operation. @throws AuthException */
+    /** Live check with MS before a sensitive operation. @throws AuthException */
     public function requireLiveSession(User $user): void
     {
-        $refresh = $this->users->tamSession((int) $user->id)['refresh'];
+        $refresh = $this->users->msSession((int) $user->id)['refresh'];
         try {
-            $result = $refresh ? self::tam()->verify($refresh) : ['active' => false];
-        } catch (TamException) {
+            $result = $refresh ? self::ms()->verify($refresh) : ['active' => false];
+        } catch (MsException) {
             throw new AuthException('unavailable');
         }
         if (empty($result['active'])) {
-            $this->users->saveTamSession((int) $user->id, null);
+            $this->users->saveMsSession((int) $user->id, null);
             throw new AuthException('expired');
         }
     }
@@ -109,11 +109,11 @@ final class AuthService
     public function logout(?User $user): void
     {
         if ($user !== null) {
-            $refresh = $this->users->tamSession((int) $user->id)['refresh'];
+            $refresh = $this->users->msSession((int) $user->id)['refresh'];
             if ($refresh && self::enabled()) {
-                self::tam()->revoke($refresh);
+                self::ms()->revoke($refresh);
             }
-            $this->users->saveTamSession((int) $user->id, null);
+            $this->users->saveMsSession((int) $user->id, null);
         }
     }
 
@@ -122,16 +122,16 @@ final class AuthService
         return $this->users->find($id);
     }
 
-    /** The private TAM client is installed and configured. */
+    /** The private MS client is installed and configured. */
     public static function enabled(): bool
     {
-        return class_exists(TamClient::class) && TamClient::fromEnv('env') !== null;
+        return class_exists(MsClient::class) && MsClient::fromEnv('env') !== null;
     }
 
     /** @throws AuthException */
-    private static function tam(): TamClient
+    private static function ms(): MsClient
     {
-        $client = class_exists(TamClient::class) ? TamClient::fromEnv('env') : null;
+        $client = class_exists(MsClient::class) ? MsClient::fromEnv('env') : null;
         return $client ?? throw new AuthException('unavailable');
     }
 }

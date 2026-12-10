@@ -6,7 +6,7 @@ namespace App\Controllers;
 use App\Core\{Request, Response, Session};
 use App\Services\{AuthException, AuthService};
 
-/** Accounts live in TAM: /login shows the button, /auth/login goes to TAM, /auth/callback comes back. */
+/** Accounts live in MS: /login shows the button, /auth/login goes to MS, /auth/callback comes back. */
 final class AuthController
 {
     public function __construct(private readonly AuthService $auth = new AuthService())

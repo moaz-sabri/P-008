@@ -6,8 +6,8 @@
     <div class="card-body d-grid gap-3">
       {% if accounts_enabled %}
         <p class="mb-0">{{ t('login.one_account') }}</p>
-        {# A plain link: the sign-in happens on the TAM page, never on this site. #}
-        <a class="btn btn-primary" href="{{ url('/auth/login') }}">{{ t('login.with_tam') }}</a>
+        {# A plain link: the sign-in happens on the MS page, never on this site. #}
+        <a class="btn btn-primary" href="{{ url('/auth/login') }}">{{ t('login.with_ms') }}</a>
         <p class="small text-body-secondary mb-0">{{ t('login.note') }}</p>
       {% else %}
         <p class="mb-0">{{ t('login.unavailable') }}</p>

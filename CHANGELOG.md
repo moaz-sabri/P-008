@@ -9,8 +9,8 @@
 - The AR bundle is requested with the build version, so a browser never mixes a new page with an old cached `mindar.js` (`RoomEnvironment is not a constructor`).
 
 ### Changed
-- Foundation Standard 2.4.0 (بلا الوحدة `tam-sync`: الدخول هنا إلزامي).
-- Sign-in only through TAM (`/auth/login` → TAM → `/auth/callback`); local passwords, `OWNER_EMAIL`, `user:create`/`user:password` and login throttling are gone. Target limits follow the TAM plan; deleting a target checks the TAM session live. Migration `0006` (run `php bin/console migrate`).
+- Foundation Standard 2.4.0 (بلا الوحدة `ms-sync`: الدخول هنا إلزامي).
+- Sign-in only through MS (`/auth/login` → MS → `/auth/callback`); local passwords, `OWNER_EMAIL`, `user:create`/`user:password` and login throttling are gone. Target limits follow the MS plan; deleting a target checks the MS session live. Migration `0006` (run `php bin/console migrate`).
 
 ### Changed (debts)
 - Migration `0005` moves the old WhatsApp columns into `action_data` and drops `phone`, `order_text`, `order_enabled` (run `php bin/console migrate`).

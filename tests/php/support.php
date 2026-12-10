@@ -42,12 +42,12 @@ function send(Request $r): Response
     return App::handle(require base_path('app/routes.php'), $r);
 }
 
-/** A TAM account with a fresh TAM session (no renewal is due, so no call to TAM is made). */
-function makeUser(string $tamUid = 'cust-owner', string $plan = 'user'): User
+/** A MS account with a fresh MS session (no renewal is due, so no call to MS is made). */
+function makeUser(string $msUid = 'cust-owner', string $plan = 'user'): User
 {
     $users = new UserRepository();
-    $user = $users->createFromTam($tamUid, 'Owner', $plan);
-    $users->saveTamSession((int) $user->id, 'test-refresh');
+    $user = $users->createFromMs($msUid, 'Owner', $plan);
+    $users->saveMsSession((int) $user->id, 'test-refresh');
     return $users->find((int) $user->id) ?? throw new RuntimeException('test user missing');
 }
 

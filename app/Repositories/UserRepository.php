@@ -5,7 +5,7 @@ namespace App\Repositories;
 
 use App\Models\User;
 
-/** Accounts live in TAM; this table keeps the TAM id, name, plan key and the TAM session. */
+/** Accounts live in MS; this table keeps the MS id, name, plan key and the MS session. */
 final class UserRepository
 {
     public function find(int $id): ?User
@@ -13,29 +13,29 @@ final class UserRepository
         return User::query()->find($id);
     }
 
-    public function findByTamUid(string $tamUid): ?User
+    public function findByMsUid(string $msUid): ?User
     {
-        return User::query()->where('tam_uid', $tamUid)->first();
+        return User::query()->where('ms_uid', $msUid)->first();
     }
 
-    public function createFromTam(string $tamUid, string $name, string $plan): User
+    public function createFromMs(string $msUid, string $name, string $plan): User
     {
         return User::query()->create([
-            'tam_uid' => $tamUid, 'email' => $tamUid, 'password_hash' => '', 'name' => $name, 'plan' => $plan,
+            'ms_uid' => $msUid, 'email' => $msUid, 'password_hash' => '', 'name' => $name, 'plan' => $plan,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
     }
 
     /** @return array{refresh:?string,checked_at:int} */
-    public function tamSession(int $id): array
+    public function msSession(int $id): array
     {
-        $row = User::query()->find($id, ['tam_refresh', 'tam_checked_at']);
-        return ['refresh' => $row?->getAttribute('tam_refresh') ?: null, 'checked_at' => (int) ($row?->getAttribute('tam_checked_at') ?? 0)];
+        $row = User::query()->find($id, ['ms_refresh', 'ms_checked_at']);
+        return ['refresh' => $row?->getAttribute('ms_refresh') ?: null, 'checked_at' => (int) ($row?->getAttribute('ms_checked_at') ?? 0)];
     }
 
-    public function saveTamSession(int $id, ?string $refresh, ?string $name = null, ?string $plan = null): void
+    public function saveMsSession(int $id, ?string $refresh, ?string $name = null, ?string $plan = null): void
     {
-        $data = ['tam_refresh' => $refresh, 'tam_checked_at' => time()];
+        $data = ['ms_refresh' => $refresh, 'ms_checked_at' => time()];
         if ($name !== null && $name !== '') {
             $data['name'] = $name;
         }
@@ -48,6 +48,6 @@ final class UserRepository
     /** Only one request renews: refresh tokens rotate, a second renewal would end a valid session. */
     public function claimRenewal(int $id, int $seenCheckedAt): bool
     {
-        return User::query()->whereKey($id)->where('tam_checked_at', $seenCheckedAt)->update(['tam_checked_at' => time()]) === 1;
+        return User::query()->whereKey($id)->where('ms_checked_at', $seenCheckedAt)->update(['ms_checked_at' => time()]) === 1;
     }
 }

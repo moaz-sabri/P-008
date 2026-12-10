@@ -64,7 +64,7 @@ final class TargetController
     public function delete(Request $r, string $id): Response
     {
         $target = $this->owned($r, $id);
-        // Deleting is final: confirm with TAM that this session is still valid right now.
+        // Deleting is final: confirm with MS that this session is still valid right now.
         try {
             (new AuthService())->requireLiveSession($r->attributes['user']);
         } catch (AuthException $e) {

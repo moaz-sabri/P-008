@@ -158,10 +158,10 @@ HT;
 2) اجعل جذر الدومين مجلد public.
    nginx: استعمل deploy/nginx.conf. Apache: ملف .htaccess في الجذر يوجّه الطلبات إن لم تستطع تغيير الجذر.
 3) انسخ .env.example إلى .env وعدّل: APP_ENV=production و APP_DEBUG=false و APP_KEY (سلسلة عشوائية طويلة)
-   و APP_URL و TAM_URL و TAM_CLIENT_ID و TAM_CLIENT_SECRET و TAM_REDIRECT_URI و DB_HOST و DB_NAME و DB_USER و DB_PASSWORD و TRUSTED_PROXY (true خلف Cloudflare أو وكيل).
+   و APP_URL و MS_URL و MS_CLIENT_ID و MS_CLIENT_SECRET و MS_REDIRECT_URI و DB_HOST و DB_NAME و DB_USER و DB_PASSWORD و TRUSTED_PROXY (true خلف Cloudflare أو وكيل).
 4) أنشئ قاعدة بيانات فارغة ومستخدماً له صلاحيات عليها.
 5) اجعل storage/ و public/uploads/ قابلين للكتابة.
-6) php bin/console migrate. الحسابات من TAM: ضع مجلد private/tam-connect (خاص، ليس في الحزمة العامة).
+6) php bin/console migrate. الحسابات من MS: ضع مجلد private/ms-connect (خاص، ليس في الحزمة العامة).
 
 التحديث: فكّ الزيب الجديد فوق القديم ثم migrate. .env وstorage وpublic/uploads ليست في الزيب فلا تُستبدل.
 

@@ -7,10 +7,10 @@ use App\Core\{Request, Session};
 use App\Repositories\UserRepository;
 use App\Services\{AuthException, AuthService, PlanLimits};
 
-// Accounts live in TAM. These tests cover what this project owns: the return check,
-// the session guard, renewal locking and plan limits. TAM itself is never called.
+// Accounts live in MS. These tests cover what this project owns: the return check,
+// the session guard, renewal locking and plan limits. MS itself is never called.
 return [
-    'the login page offers TAM sign-in only (no password form)' => function (): void {
+    'the login page offers MS sign-in only (no password form)' => function (): void {
         fresh();
         $page = send(request('GET', '/login'));
         assert_same(200, $page->status);
@@ -18,10 +18,10 @@ return [
         assert_same(405, send(request('POST', '/login'))->status, 'the old password form is gone');
     },
 
-    'a return from TAM without the matching state is refused' => function (): void {
+    'a return from MS without the matching state is refused' => function (): void {
         fresh();
         $auth = new AuthService();
-        Session::put('tam_state', 'expected');
+        Session::put('ms_state', 'expected');
         try {
             $auth->completeLogin('some-code', 'other');
             throw new RuntimeException('should refuse');
@@ -40,7 +40,7 @@ return [
         assert_true(!isset($_SESSION['user_id']));
     },
 
-    'private pages need a TAM session and are never cached' => function (): void {
+    'private pages need a MS session and are never cached' => function (): void {
         fresh();
         $r = send(request('GET', '/targets'));
         assert_same(302, $r->status);
@@ -52,20 +52,20 @@ return [
         assert_same(302, send(request('GET', '/targets'))->status);
     },
 
-    'a TAM session ended at TAM ends the session here' => function (): void {
+    'a MS session ended at MS ends the session here' => function (): void {
         fresh();
         $user = makeUser();
         signIn($user);
-        (new UserRepository())->saveTamSession((int) $user->id, null);
+        (new UserRepository())->saveMsSession((int) $user->id, null);
         assert_same(302, send(request('GET', '/targets'))->status);
     },
 
-    'only one request may renew a TAM session' => function (): void {
+    'only one request may renew a MS session' => function (): void {
         fresh();
         $user = makeUser();
         $users = new UserRepository();
-        $seen = $users->tamSession((int) $user->id)['checked_at'] - 1000;
-        \App\Models\User::query()->whereKey($user->id)->update(['tam_checked_at' => $seen]);
+        $seen = $users->msSession((int) $user->id)['checked_at'] - 1000;
+        \App\Models\User::query()->whereKey($user->id)->update(['ms_checked_at' => $seen]);
         assert_true($users->claimRenewal((int) $user->id, $seen));
         assert_same(false, $users->claimRenewal((int) $user->id, $seen));
     },
