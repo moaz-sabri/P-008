@@ -2,7 +2,7 @@
 // Helpers shared by the tests of this project.
 declare(strict_types=1);
 
-use App\Core\{App, Database, Migrator, Request, Response, Session};
+use App\Core\{App, Database, Request, Response, Schema, Session};
 use App\Models\{Target, User};
 use App\Repositories\UserRepository;
 use App\Services\TargetFiles;
@@ -12,7 +12,7 @@ function fresh(): void
 {
     Database::reset();
     Database::boot();
-    Migrator::run();
+    Schema::ensure();
     if (!Database::isSqlite()) { // a real server keeps its data between tests
         $pdo = Database::pdo();
         $pdo->exec('SET FOREIGN_KEY_CHECKS=0');

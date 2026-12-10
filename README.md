@@ -27,7 +27,7 @@ Web AR مفتوح المصدر: الكاميرا تتعرّف على صورة ه
 ```
 app/            Controllers · Services · Repositories · Models · Middleware · Core (Foundation)
 templates/      Twig: layouts · pages · partials
-database/       migrations (+ seeds)
+database/       schema.sql — the whole database, no migrations (+ seeds)
 src/            js (ui · services · repositories · domain · foundation) · sass · i18n
 public/         index.php + assets/ (البناء)
 tests/          php/ + *.test.mjs

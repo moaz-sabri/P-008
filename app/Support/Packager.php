@@ -161,9 +161,9 @@ HT;
    و APP_URL و MS_URL و MS_CLIENT_ID و MS_CLIENT_SECRET و MS_REDIRECT_URI و DB_HOST و DB_NAME و DB_USER و DB_PASSWORD و TRUSTED_PROXY (true خلف Cloudflare أو وكيل).
 4) أنشئ قاعدة بيانات فارغة ومستخدماً له صلاحيات عليها.
 5) اجعل storage/ و public/uploads/ قابلين للكتابة.
-6) php bin/console migrate. الحسابات من MS: ضع مجلد private/ms-connect (خاص، ليس في الحزمة العامة).
+6) افتح الموقع: الجداول تُبنى من database/schema.sql عند أول طلب (أو php bin/console db:install). الحسابات من MS: ضع مجلد private/ms-connect (خاص، ليس في الحزمة العامة).
 
-التحديث: فكّ الزيب الجديد فوق القديم ثم migrate. .env وstorage وpublic/uploads ليست في الزيب فلا تُستبدل.
+التحديث: فكّ الزيب الجديد فوق القديم. إن تغيّر database/schema.sql فأعد البناء: php bin/console db:install --fresh (يحذف البيانات). .env وstorage وpublic/uploads ليست في الزيب فلا تُستبدل.
 
 TXT;
     }

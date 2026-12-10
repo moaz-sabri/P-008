@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Controllers\{AuthController, HomeController, TargetController};
-use App\Core\{Migrator, Router};
+use App\Core\{Router, Schema};
 use App\Middleware\{RequireAuth, VerifyCsrf};
 
 return static function (Router $r): void {
-    Migrator::ensure();
+    Schema::ensureOnce();   // builds the tables from database/schema.sql on the first request (no SSH needed)
 
     // Public.
     $r->get('/', [HomeController::class, 'index']);
